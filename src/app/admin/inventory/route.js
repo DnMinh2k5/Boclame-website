@@ -1,0 +1,40 @@
+import { NextResponse } from 'next/server';
+import { getInventory, receiveStock } from '@/data/inventory-store';
+import { verifyAdminSession } from '@/lib/admin-auth';
+
+export const runtime = 'nodejs';
+
+export async function GET() {
+  if (!(await verifyAdminSession())) {
+    return NextResponse.json({ message: 'Bạn cần đăng nhập Admin.' }, { status: 401 });
+  }
+
+  return NextResponse.json(Object.values(await getInventory()), {
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
+export async function POST(request) {
+  if (!(await verifyAdminSession())) {
+    return NextResponse.json({ message: 'Bạn cần đăng nhập Admin.' }, { status: 401 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ message: 'Dữ liệu nhập kho không hợp lệ.' }, { status: 400 });
+  }
+
+  const productId = Number(body?.productId);
+  const quantity = Number(body?.quantity);
+  const mode = body?.mode === 'set' ? 'set' : 'add';
+  const minimum = mode === 'set' ? 0 : 1;
+  if (!Number.isSafeInteger(productId) || !Number.isSafeInteger(quantity) || quantity < minimum || quantity > 1_000_000) {
+    return NextResponse.json({ message: mode === 'set' ? 'Tồn kho cần đặt là số nguyên từ 0 đến 1.000.000.' : 'Số lượng nhập phải là số nguyên từ 1 đến 1.000.000.' }, { status: 400 });
+  }
+
+  const result = await receiveStock(productId, quantity, mode);
+  if (result.error) return NextResponse.json({ message: result.error }, { status: 404 });
+  return NextResponse.json({ success: true, inventory: result });
+}

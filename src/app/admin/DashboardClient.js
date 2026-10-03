@@ -1,0 +1,1263 @@
+'use client';
+
+import { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
+import { formatAdminPrice } from '@/data/products';
+import {
+  getStoredOrders,
+  saveNewOrder,
+  updateOrderStatusInStorage,
+  resetOrdersToDefault,
+  calculateOrderFinancials
+} from '@/data/orders';
+
+function AdminDashboardContent({ products }) {
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get('search') || '';
+
+  const [orders, setOrders] = useState([]);
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders', 'master-costing', 'product-performance'
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [inventory, setInventory] = useState([]);
+  const [stockInputs, setStockInputs] = useState({});
+  const [stockModes, setStockModes] = useState({});
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [savingProductId, setSavingProductId] = useState(null);
+  const [inventoryMessage, setInventoryMessage] = useState('');
+
+  // New order form state
+  const [newOrderForm, setNewOrderForm] = useState({
+    fullName: '',
+    phone: '',
+    address: 'Mua trực tiếp tại quầy',
+    province: 'Hà Nội',
+    note: 'Đơn tạo tại cửa hàng',
+    paymentMethod: 'cash',
+    items: [
+      { id: 1, quantity: 1 },
+    ],
+  });
+
+  // Load orders on client mount
+  useEffect(() => {
+    const loaded = getStoredOrders();
+    setOrders(loaded.map((order) => calculateOrderFinancials(order, products)));
+  }, []);
+
+  const loadInventory = async () => {
+    setInventoryLoading(true);
+    try {
+      const response = await fetch('/admin/inventory', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Không tải được tồn kho. Vui lòng đăng nhập lại.');
+      setInventory(await response.json());
+    } catch (error) {
+      setInventoryMessage(error.message);
+    } finally {
+      setInventoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(loadInventory, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleReceiveStock = async (product) => {
+    const quantity = Number(stockInputs[product.id]);
+    const mode = stockModes[product.id] || 'add';
+    const minimum = mode === 'set' ? 0 : 1;
+    if (String(stockInputs[product.id] ?? '').trim() === '' || !Number.isSafeInteger(quantity) || quantity < minimum || quantity > 1_000_000) {
+      setInventoryMessage(mode === 'set'
+        ? `Nhập tồn kho từ 0 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`
+        : `Nhập số lượng hàng từ 1 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`);
+      return;
+    }
+
+    setSavingProductId(product.id);
+    setInventoryMessage('');
+    try {
+      const response = await fetch('/admin/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: product.id, quantity, mode }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Không thể cập nhật kho.');
+      await loadInventory();
+      setStockInputs((current) => ({ ...current, [product.id]: '' }));
+      setInventoryMessage(mode === 'set'
+        ? `Đã cập nhật tồn kho ${product.shortName || product.name}: ${quantity} ${product.unit || 'hộp'}.`
+        : `Đã nhập thêm ${quantity} ${product.unit || 'hộp'} ${product.shortName || product.name}.`);
+    } catch (error) {
+      setInventoryMessage(error.message);
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  // Update selected order if search param matched
+  useEffect(() => {
+    if (initialSearch && orders.length > 0) {
+      const found = orders.find(o => o.orderId.toLowerCase() === initialSearch.toLowerCase());
+      if (found) {
+        setSelectedOrder(found);
+      }
+    }
+  }, [initialSearch, orders]);
+
+  // Overall Financial Metrics computed from ALL stored orders
+  const overallMetrics = useMemo(() => {
+    let totalRevenue = 0;
+    let totalCostPrice = 0;
+    let totalExtraCost = 0;
+    let totalCombinedCost = 0;
+    let totalBoxes = 0;
+
+    orders.forEach(order => {
+      if (order.status !== 'cancelled') {
+        totalRevenue += order.totalRevenue || 0;
+        totalCostPrice += order.totalCostPrice || 0;
+        totalExtraCost += order.totalExtraCost || 0;
+        totalCombinedCost += order.totalCombinedCost || 0;
+        totalBoxes += order.totalBoxes || 0;
+      }
+    });
+
+    const netProfit = totalRevenue - totalCombinedCost;
+    const avgMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+    return {
+      totalOrders: orders.length,
+      activeOrders: orders.filter(o => o.status !== 'cancelled').length,
+      totalBoxes,
+      totalRevenue,
+      totalCostPrice,
+      totalExtraCost,
+      totalCombinedCost,
+      netProfit,
+      avgMargin,
+    };
+  }, [orders]);
+
+  // Performance breakdown by product
+  const productPerformance = useMemo(() => {
+    const stats = {};
+    products.forEach(p => {
+      stats[p.code] = {
+        code: p.code,
+        name: p.name,
+        unit: p.unit || 'Hộp',
+        costPrice: p.costPrice,
+        extraCost: p.extraCost,
+        totalCost: p.totalCost,
+        sellingPrice: p.price,
+        expectedProfit: p.expectedProfit,
+        profitMargin: p.profitMargin,
+        boxesSold: 0,
+        totalRevenue: 0,
+        totalCostIncurred: 0,
+        actualProfit: 0,
+      };
+    });
+
+    orders.forEach(ord => {
+      if (ord.status !== 'cancelled') {
+        (ord.items || []).forEach(item => {
+          const code = item.code || products.find(p => p.id === item.id)?.code;
+          if (stats[code]) {
+            const packageQuantity = item.quantity || 1;
+            const qty = packageQuantity * (item.unitsPerPack || 1);
+            const rev = packageQuantity * (item.price || stats[code].sellingPrice);
+            const cost = qty * stats[code].totalCost;
+            const prof = rev - cost;
+
+            stats[code].boxesSold += qty;
+            stats[code].totalRevenue += rev;
+            stats[code].totalCostIncurred += cost;
+            stats[code].actualProfit += prof;
+          }
+        });
+      }
+    });
+
+    return Object.values(stats);
+  }, [orders]);
+
+  // Filtered orders list
+  const filteredOrders = useMemo(() => {
+    return orders.filter(order => {
+      const matchStatus = statusFilter === 'all' || order.status === statusFilter;
+      const matchQuery = !searchQuery.trim() ||
+        order.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customer?.fullName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customer?.phone?.includes(searchQuery);
+      return matchStatus && matchQuery;
+    });
+  }, [orders, statusFilter, searchQuery]);
+
+  const handleStatusChange = (orderId, newStatus) => {
+    const updated = updateOrderStatusInStorage(orderId, newStatus);
+    if (updated) {
+      setOrders(updated.map((order) => calculateOrderFinancials(order, products)));
+      if (selectedOrder && selectedOrder.orderId === orderId) {
+        setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+      }
+    }
+  };
+
+  const handleResetData = () => {
+    if (confirm('Khôi phục danh sách đơn hàng mẫu mặc định để kiểm tra?')) {
+      const reset = resetOrdersToDefault();
+      setOrders(reset.map((order) => calculateOrderFinancials(order, products)));
+      setSelectedOrder(null);
+    }
+  };
+
+  const handleCreateOrder = (e) => {
+    e.preventDefault();
+    if (!newOrderForm.fullName || !newOrderForm.phone) {
+      alert('Vui lòng nhập họ tên và số điện thoại');
+      return;
+    }
+
+    const items = newOrderForm.items.map(item => {
+      const p = products.find(prod => prod.id === item.id);
+      return {
+        id: p.id,
+        code: p.code,
+        name: p.name,
+        quantity: parseInt(item.quantity, 10) || 1,
+        price: p.price,
+      };
+    });
+
+    const newOrd = {
+      customer: {
+        fullName: newOrderForm.fullName,
+        phone: newOrderForm.phone,
+        address: newOrderForm.address,
+        province: newOrderForm.province,
+        note: newOrderForm.note,
+      },
+      paymentMethod: newOrderForm.paymentMethod,
+      shippingMethod: 'direct',
+      shippingFee: 0,
+      status: 'completed',
+      items,
+    };
+
+    saveNewOrder(newOrd);
+    const refreshed = getStoredOrders();
+    setOrders(refreshed.map((order) => calculateOrderFinancials(order, products)));
+    setShowAddModal(false);
+    // Reset form
+    setNewOrderForm({
+      fullName: '',
+      phone: '',
+      address: 'Mua trực tiếp tại quầy',
+      province: 'Hà Nội',
+      note: 'Đơn tạo tại cửa hàng',
+      paymentMethod: 'cash',
+      items: [{ id: 1, quantity: 1 }],
+    });
+  };
+
+  const handleLogout = async () => {
+    await fetch('/admin/session', { method: 'DELETE' });
+    window.location.replace('/admin/login');
+  };
+
+  const statusBadges = {
+    pending: { label: 'Chờ tiếp nhận', bg: '#FFF3CD', color: '#856404' },
+    processing: { label: 'Đang đóng gói', bg: '#CCE5FF', color: '#004085' },
+    delivering: { label: 'Đang giao hàng', bg: '#D1ECF1', color: '#0C5460' },
+    completed: { label: 'Hoàn thành', bg: '#D4EDDA', color: '#155724' },
+    cancelled: { label: 'Đã hủy', bg: '#F8D7DA', color: '#721C24' },
+  };
+
+  return (
+    <div style={{ background: '#F8F9FD', minHeight: '100vh', padding: 'var(--space-2xl) var(--space-md)' }}>
+      <div className="container" style={{ maxWidth: '1240px' }}>
+        {/* Top Header */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 'var(--space-md)',
+          marginBottom: 'var(--space-2xl)',
+          background: '#FFFFFF',
+          padding: 'var(--space-lg) var(--space-xl)',
+          borderRadius: 'var(--radius-xl)',
+          boxShadow: 'var(--shadow-sm)',
+          border: '1px solid var(--border-light)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Image
+              src="/images/logo-icon.png"
+              alt="Bóc Là Mê Logo"
+              width={54}
+              height={54}
+              style={{ objectFit: 'contain', borderRadius: '12px' }}
+            />
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', margin: 0, color: 'var(--text-primary)' }}>
+                  Quản Trị Bán Hàng & Tính Lợi Nhuận
+                </h1>
+                <span style={{ fontSize: '11px', background: 'rgba(124, 77, 255, 0.1)', color: 'var(--cta-primary)', padding: '2px 8px', borderRadius: '12px', fontWeight: '800' }}>
+                  ADMIN PORTAL
+                </span>
+              </div>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '4px 0 0 0' }}>
+                Hệ thống định mức chi phí vốn & tự động tính toán lợi nhuận thời gian thực khi khách mua hàng.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="btn btn-primary btn-sm"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>➕</span> Tạo đơn tại quầy (POS)
+            </button>
+            <button
+              onClick={handleResetData}
+              className="btn btn-outline btn-sm"
+              title="Khôi phục các đơn mẫu thử nghiệm"
+            >
+              🔄 Dữ liệu mẫu
+            </button>
+            <Link href="/" className="btn btn-secondary btn-sm">
+              🏠 Về trang chủ
+            </Link>
+            <button type="button" onClick={handleLogout} className="btn btn-outline btn-sm">
+              🔒 Đăng xuất
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Primary KPI Summary Cards */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: 'var(--space-md)',
+          marginBottom: 'var(--space-2xl)'
+        }}>
+          {/* Card 1: Doanh thu */}
+          <div style={{
+            background: '#FFFFFF',
+            padding: 'var(--space-lg)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-light)',
+            boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>TỔNG DOANH THU</span>
+              <span style={{ fontSize: '20px' }}>💵</span>
+            </div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
+              {formatAdminPrice(overallMetrics.totalRevenue)}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              Từ {overallMetrics.totalBoxes} hộp ({overallMetrics.activeOrders} đơn thành công)
+            </div>
+          </div>
+
+          {/* Card 2: Tổng Chi phí */}
+          <div style={{
+            background: '#FFFFFF',
+            padding: 'var(--space-lg)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-light)',
+            boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>TỔNG CHI PHÍ</span>
+              <span style={{ fontSize: '20px' }}>📦</span>
+            </div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: '#D97706', fontFamily: 'var(--font-heading)' }}>
+              {formatAdminPrice(overallMetrics.totalCombinedCost)}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              Vốn: {formatAdminPrice(overallMetrics.totalCostPrice)} | Phát sinh: {formatAdminPrice(overallMetrics.totalExtraCost)}
+            </div>
+          </div>
+
+          {/* Card 3: Lợi Nhuận Thực Tế */}
+          <div style={{
+            background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
+            color: '#FFFFFF',
+            padding: 'var(--space-lg)',
+            borderRadius: 'var(--radius-lg)',
+            boxShadow: '0 8px 20px rgba(16, 185, 129, 0.25)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '700', letterSpacing: '0.5px', opacity: 0.9 }}>TỔNG LỢI NHUẬN THU VỀ</span>
+              <span style={{ fontSize: '20px' }}>💰</span>
+            </div>
+            <div style={{ fontSize: '28px', fontWeight: '800', fontFamily: 'var(--font-heading)' }}>
+              +{formatAdminPrice(overallMetrics.netProfit)}
+            </div>
+            <div style={{ fontSize: '12px', opacity: 0.9, marginTop: '4px' }}>
+              Lợi nhuận ròng thực nhận sau khi trừ toàn bộ chi phí
+            </div>
+          </div>
+
+          {/* Card 4: Tỷ Suất Biên Lợi Nhuận */}
+          <div style={{
+            background: '#FFFFFF',
+            padding: 'var(--space-lg)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-light)',
+            boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>BIÊN LỢI NHUẬN TRUNG BÌNH</span>
+              <span style={{ fontSize: '20px' }}>📈</span>
+            </div>
+            <div style={{ fontSize: '26px', fontWeight: '800', color: 'var(--cta-primary)', fontFamily: 'var(--font-heading)' }}>
+              {overallMetrics.avgMargin.toFixed(2)}%
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              Trung bình mỗi 100đ doanh thu lãi {overallMetrics.avgMargin.toFixed(1)}đ
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div style={{
+          display: 'flex',
+          gap: '8px',
+          borderBottom: '2px solid var(--border-medium)',
+          marginBottom: 'var(--space-xl)',
+          overflowX: 'auto',
+          paddingBottom: '4px'
+        }}>
+          <button
+            onClick={() => setActiveTab('orders')}
+            style={{
+              padding: '12px 20px',
+              fontFamily: 'var(--font-heading)',
+              fontSize: '16px',
+              fontWeight: '700',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              borderBottom: activeTab === 'orders' ? '3px solid var(--cta-primary)' : '3px solid transparent',
+              color: activeTab === 'orders' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <span>📋</span> Quản Lý Đơn Hàng & Tính Lãi ({filteredOrders.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('master-costing')}
+            style={{
+              padding: '12px 20px',
+              fontFamily: 'var(--font-heading)',
+              fontSize: '16px',
+              fontWeight: '700',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              borderBottom: activeTab === 'master-costing' ? '3px solid var(--cta-primary)' : '3px solid transparent',
+              color: activeTab === 'master-costing' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <span>🏷️</span> Bảng Định Mức Giá Vốn & Lợi Nhuận Dự Kiến (4 SP)
+          </button>
+          <button
+            onClick={() => setActiveTab('product-performance')}
+            style={{
+              padding: '12px 20px',
+              fontFamily: 'var(--font-heading)',
+              fontSize: '16px',
+              fontWeight: '700',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              borderBottom: activeTab === 'product-performance' ? '3px solid var(--cta-primary)' : '3px solid transparent',
+              color: activeTab === 'product-performance' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <span>📊</span> Hiệu Suất & Lợi Nhuận Theo Từng Mã SP
+          </button>
+          <button
+            onClick={() => setActiveTab('inventory')}
+            style={{
+              padding: '12px 20px', fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: '700',
+              border: 'none', background: 'transparent', cursor: 'pointer',
+              borderBottom: activeTab === 'inventory' ? '3px solid var(--cta-primary)' : '3px solid transparent',
+              color: activeTab === 'inventory' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+              display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'
+            }}
+          >
+            <span>📦</span> Quản Lý Kho
+          </button>
+        </div>
+
+        {/* TAB 1: MASTER COSTING MATRIX (Bảng của người dùng cung cấp) */}
+        {activeTab === 'master-costing' && (
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 'var(--radius-xl)',
+            padding: 'var(--space-xl)',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-light)',
+            marginBottom: 'var(--space-2xl)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0, color: 'var(--text-primary)' }}>
+                  Bảng Định Mức Giá Vốn & Lợi Nhuận Sản Phẩm
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '4px 0 0 0' }}>
+                  Thông tin nội bộ: Chỉ Admin mới có quyền xem các cột Giá vốn, Chi phí phát sinh, Tổng chi phí, Lợi nhuận & Biên lợi nhuận. Khách hàng chỉ thấy Tên và Giá bán (19.000đ).
+                </p>
+              </div>
+              <span style={{ fontSize: '12px', background: '#FEF3C7', color: '#92400E', padding: '4px 10px', borderRadius: '6px', fontWeight: '700' }}>
+                🔒 DỮ LIỆU BẢO MẬT ADMIN
+              </span>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
+                <thead>
+                  <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)', color: 'var(--text-primary)', fontSize: '13px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '12px 14px' }}>MÃ SP</th>
+                    <th style={{ padding: '12px 14px' }}>TÊN SP</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'center' }}>ĐVT</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>GIÁ VỐN</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>CP PHÁT SINH</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>TỔNG CHI PHÍ</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>GIÁ BÁN DỰ KIẾN</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>LỢI NHUẬN DỰ KIẾN</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>BIÊN LỢI NHUẬN (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((p, idx) => (
+                    <tr
+                      key={p.code}
+                      style={{
+                        borderBottom: '1px solid var(--border-light)',
+                        background: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
+                        fontSize: '14px'
+                      }}
+                    >
+                      <td style={{ padding: '14px', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                        {p.code}
+                      </td>
+                      <td style={{ padding: '14px', fontWeight: '600' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <Image
+                            src={p.image}
+                            alt={p.name}
+                            width={36}
+                            height={36}
+                            style={{ borderRadius: '6px', objectFit: 'cover' }}
+                          />
+                          <span>{p.name}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                        <span style={{ background: '#F1F0F7', padding: '2px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                          {p.unit || 'Hộp'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                        {formatAdminPrice(p.costPrice)}
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                        {formatAdminPrice(p.extraCost)}
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: '#D97706' }}>
+                        {formatAdminPrice(p.totalCost)}
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>
+                        {formatAdminPrice(p.price)}
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: '#059669' }}>
+                        +{formatAdminPrice(p.expectedProfit)}
+                      </td>
+                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                        {p.profitMargin?.toFixed(2)}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr style={{ background: '#F0E8FF', fontWeight: '800', borderTop: '2px solid var(--cta-primary)', fontSize: '14px' }}>
+                    <td colSpan={3} style={{ padding: '14px' }}>
+                      BÌNH QUÂN / ĐỊNH MỨC TOÀN HỆ THỐNG
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right' }}>
+                      {formatAdminPrice(products.reduce((s, p) => s + p.costPrice, 0) / products.length)}
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right' }}>
+                      {formatAdminPrice(products.reduce((s, p) => s + p.extraCost, 0) / products.length)}
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right', color: '#D97706' }}>
+                      {formatAdminPrice(products.reduce((s, p) => s + p.totalCost, 0) / products.length)}
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right', color: 'var(--cta-primary)' }}>
+                      19.000 vnđ
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right', color: '#059669' }}>
+                      +{formatAdminPrice(products.reduce((s, p) => s + p.expectedProfit, 0) / products.length)}
+                    </td>
+                    <td style={{ padding: '14px', textAlign: 'right', color: 'var(--cta-primary)' }}>
+                      {(products.reduce((s, p) => s + p.profitMargin, 0) / products.length).toFixed(2)}%
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: PRODUCT PERFORMANCE (Số lượng bán & Lợi nhuận thực thu từ đơn) */}
+        {activeTab === 'product-performance' && (
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 'var(--radius-xl)',
+            padding: 'var(--space-xl)',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-light)',
+            marginBottom: 'var(--space-2xl)'
+          }}>
+            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', marginBottom: '8px', color: 'var(--text-primary)' }}>
+              Phân Tích Lợi Nhuận Bán Hàng Theo Từng Mã Sản Phẩm
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: 'var(--space-lg)' }}>
+              Dữ liệu được bóc tách và cộng dồn tự động từ tất cả các đơn hàng khách đã đặt trên website hoặc tạo tại quầy.
+            </p>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
+                <thead>
+                  <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)', color: 'var(--text-primary)', fontSize: '13px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '12px 14px' }}>MÃ SP</th>
+                    <th style={{ padding: '12px 14px' }}>TÊN SẢN PHẨM</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'center' }}>SỐ HỘP ĐÃ BÁN</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>DOANH THU THỰC</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>TỔNG CHI PHÍ</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>LỢI NHUẬN THỰC THU</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>BIÊN LỢI NHUẬN</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'center' }}>TỶ TRỌNG LÃI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productPerformance.map((stat, idx) => {
+                    const shareOfProfit = overallMetrics.netProfit > 0
+                      ? (stat.actualProfit / overallMetrics.netProfit) * 100
+                      : 0;
+
+                    return (
+                      <tr
+                        key={stat.code}
+                        style={{
+                          borderBottom: '1px solid var(--border-light)',
+                          background: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
+                          fontSize: '14px'
+                        }}
+                      >
+                        <td style={{ padding: '14px', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                          {stat.code}
+                        </td>
+                        <td style={{ padding: '14px', fontWeight: '600' }}>
+                          {stat.name}
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'center' }}>
+                          <span style={{ background: 'rgba(124, 77, 255, 0.1)', color: 'var(--cta-primary)', padding: '4px 10px', borderRadius: '12px', fontWeight: '800' }}>
+                            {stat.boxesSold} {stat.unit}
+                          </span>
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700' }}>
+                          {formatAdminPrice(stat.totalRevenue)}
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'right', color: '#D97706' }}>
+                          {formatAdminPrice(stat.totalCostIncurred)}
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: '#059669' }}>
+                          +{formatAdminPrice(stat.actualProfit)}
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: 'var(--cta-primary)' }}>
+                          {stat.profitMargin?.toFixed(2)}%
+                        </td>
+                        <td style={{ padding: '14px', textAlign: 'center' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
+                            <div style={{ width: '60px', height: '8px', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
+                              <div style={{ width: `${Math.min(100, Math.max(0, shareOfProfit))}%`, height: '100%', background: '#059669' }} />
+                            </div>
+                            <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                              {shareOfProfit.toFixed(1)}%
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'inventory' && (
+          <section style={{ background: '#FFFFFF', borderRadius: 'var(--radius-xl)', padding: 'var(--space-xl)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--border-light)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: 'var(--space-lg)' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', margin: 0 }}>Quản lý tồn kho</h2>
+                <p style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>Nhập số lượng hàng mới cho đúng mã sản phẩm. Tồn kho được lưu trên máy chủ local và hiển thị ra cửa hàng.</p>
+              </div>
+              <button type="button" onClick={loadInventory} disabled={inventoryLoading} className="btn btn-outline btn-sm">
+                {inventoryLoading ? 'Đang tải…' : '↻ Làm mới'}
+              </button>
+            </div>
+            {inventoryMessage && <p role="status" style={{ padding: '12px 14px', marginBottom: '16px', borderRadius: '10px', background: inventoryMessage.startsWith('Đã nhập') ? '#E8F8F2' : '#FFF5E8', color: inventoryMessage.startsWith('Đã nhập') ? '#087443' : '#8A4B08' }}>{inventoryMessage}</p>}
+            <div className="admin-inventory-grid">
+              {products.map((product) => {
+                const stock = inventory.find((row) => row.productId === product.id)?.stock ?? product.stock;
+                const totalStock = inventory.find((row) => row.productId === product.id)?.totalStock ?? product.totalStock;
+                return (
+                  <article key={product.id} className="admin-inventory-card" style={{ border: '1px solid var(--border-light)', borderRadius: '14px', padding: '16px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <Image src={product.image} alt={product.name} width={64} height={64} style={{ borderRadius: '10px', objectFit: 'cover' }} />
+                      <div><strong style={{ color: 'var(--cta-primary)' }}>{product.code}</strong><div style={{ fontWeight: '700' }}>{product.shortName || product.name}</div></div>
+                    </div>
+                    <div style={{ width: '100%', minWidth: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+                      <span style={{ minWidth: 0, color: 'var(--text-secondary)' }}>Đang còn trong kho</span>
+                      <strong style={{ flexShrink: 0, fontSize: '24px', color: stock <= 10 ? '#D97706' : '#087443' }}>{stock} <small style={{ fontSize: '13px' }}>{product.unit || 'hộp'}</small></strong>
+                    </div>
+                    <small style={{ color: 'var(--text-muted)' }}>Tổng lượng đã nhập: {totalStock} {product.unit || 'hộp'}</small>
+                    <form onSubmit={(event) => { event.preventDefault(); handleReceiveStock(product); }} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
+                      <label htmlFor={`receive-${product.id}`} className="visually-hidden">Số lượng tồn kho {product.shortName}</label>
+                      <input id={`receive-${product.id}`} type="number" min={stockModes[product.id] === 'set' ? '0' : '1'} step="1" inputMode="numeric" placeholder={stockModes[product.id] === 'set' ? 'Tồn kho thực tế' : 'Số lượng nhập thêm'} value={stockInputs[product.id] ?? ''} onChange={(event) => setStockInputs((current) => ({ ...current, [product.id]: event.target.value }))} style={{ gridColumn: '1 / -1', minWidth: 0, padding: '10px 12px', border: '1px solid var(--border-medium)', borderRadius: '8px' }} />
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setStockModes((current) => ({ ...current, [product.id]: current[product.id] === 'set' ? 'add' : 'set' }))} disabled={savingProductId === product.id}>{stockModes[product.id] === 'set' ? 'Nhập thêm' : 'Chỉnh tồn'}</button>
+                      <button type="submit" className="btn btn-primary btn-sm" disabled={savingProductId === product.id}>{savingProductId === product.id ? 'Đang lưu…' : stockModes[product.id] === 'set' ? 'Lưu tồn' : '＋ Nhập'}</button>
+                    </form>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 3: ORDERS MANAGEMENT & REAL-TIME PROFIT CALCULATOR */}
+        {activeTab === 'orders' && (
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 'var(--radius-xl)',
+            padding: 'var(--space-xl)',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-light)'
+          }}>
+            {/* Filter Bar */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 'var(--space-md)',
+              marginBottom: 'var(--space-lg)',
+              paddingBottom: 'var(--space-md)',
+              borderBottom: '1px solid var(--border-light)'
+            }}>
+              {/* Status pills */}
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {[
+                  { id: 'all', label: 'Tất cả' },
+                  { id: 'pending', label: 'Chờ tiếp nhận' },
+                  { id: 'processing', label: 'Đang đóng gói' },
+                  { id: 'delivering', label: 'Đang giao' },
+                  { id: 'completed', label: 'Hoàn thành' },
+                  { id: 'cancelled', label: 'Đã hủy' },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={`btn btn-sm ${statusFilter === tab.id ? 'btn-primary' : 'btn-outline'}`}
+                    style={{ fontSize: '12px' }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search box */}
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  placeholder="Tìm theo Mã đơn, Tên khách, SĐT..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--border-medium)',
+                    fontSize: '14px',
+                    minWidth: '240px'
+                  }}
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Orders Table */}
+            {filteredOrders.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 'var(--space-3xl) 0', color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: '40px', marginBottom: '10px' }}>🔍</div>
+                <div style={{ fontWeight: '600', fontSize: '16px' }}>Không tìm thấy đơn hàng nào phù hợp</div>
+                <p style={{ fontSize: '13px' }}>Hãy thử đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '950px' }}>
+                  <thead>
+                    <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase' }}>
+                      <th style={{ padding: '12px 14px' }}>MÃ ĐƠN & NGÀY</th>
+                      <th style={{ padding: '12px 14px' }}>KHÁCH HÀNG</th>
+                      <th style={{ padding: '12px 14px' }}>HỘP MÙ ĐÃ ĐẶT</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>DOANH THU</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>TỔNG CHI PHÍ</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>LỢI NHUẬN THỰC</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>BIÊN LN</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'center' }}>TRẠNG THÁI</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'center' }}>THAO TÁC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.map((ord, idx) => {
+                      const badge = statusBadges[ord.status] || statusBadges.pending;
+                      return (
+                        <tr
+                          key={ord.orderId}
+                          style={{
+                            borderBottom: '1px solid var(--border-light)',
+                            background: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
+                            fontSize: '13px'
+                          }}
+                        >
+                          <td style={{ padding: '14px' }}>
+                            <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '14px' }}>
+                              {ord.orderId}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              {ord.createdAt}
+                            </div>
+                          </td>
+                          <td style={{ padding: '14px' }}>
+                            <div style={{ fontWeight: '700', color: 'var(--text-primary)' }}>
+                              {ord.customer?.fullName}
+                            </div>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                              📞 {ord.customer?.phone}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              📍 {ord.customer?.address}
+                            </div>
+                          </td>
+                          <td style={{ padding: '14px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                              {(ord.items || []).map((it, i) => (
+                                <div key={i} style={{ fontSize: '12px' }}>
+                                  <strong style={{ color: 'var(--cta-primary)' }}>{it.quantity}x</strong> {it.name}
+                                </div>
+                              ))}
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                Tổng: <strong>{ord.totalBoxes} Hộp</strong>
+                              </div>
+                            </div>
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)', fontSize: '14px' }}>
+                            {formatAdminPrice(ord.totalRevenue)}
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'right', color: '#D97706', fontSize: '13px' }}>
+                            {formatAdminPrice(ord.totalCombinedCost)}
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: '#059669', fontSize: '15px' }}>
+                            +{formatAdminPrice(ord.totalProfit)}
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: 'var(--cta-primary)' }}>
+                            {ord.overallMargin?.toFixed(1)}%
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'center' }}>
+                            <select
+                              value={ord.status}
+                              onChange={(e) => handleStatusChange(ord.orderId, e.target.value)}
+                              style={{
+                                background: badge.bg,
+                                color: badge.color,
+                                border: `1px solid ${badge.color}40`,
+                                borderRadius: '12px',
+                                padding: '4px 8px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <option value="pending">Chờ tiếp nhận</option>
+                              <option value="processing">Đang đóng gói</option>
+                              <option value="delivering">Đang giao</option>
+                              <option value="completed">Hoàn thành</option>
+                              <option value="cancelled">Đã hủy</option>
+                            </select>
+                          </td>
+                          <td style={{ padding: '14px', textAlign: 'center' }}>
+                            <button
+                              onClick={() => setSelectedOrder(ord)}
+                              className="btn btn-sm btn-outline"
+                              style={{ fontSize: '12px', padding: '4px 8px' }}
+                              title="Xem chi tiết phân tích lợi nhuận từng hộp"
+                            >
+                              🔍 Bóc tách lãi
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* MODAL: BÓC TÁCH LỢI NHUẬN CHI TIẾT TỪNG HỘP CỦA ĐƠN HÀNG */}
+        {selectedOrder && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: 'var(--space-md)'
+          }}>
+            <div style={{
+              background: '#FFFFFF',
+              borderRadius: 'var(--radius-xl)',
+              maxWidth: '750px',
+              width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: 'var(--space-2xl)',
+              boxShadow: 'var(--shadow-lg)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)', borderBottom: '1px solid var(--border-light)', paddingBottom: 'var(--space-md)' }}>
+                <div>
+                  <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', margin: 0 }}>
+                    Chi Tiết Lợi Nhuận Đơn: <span style={{ color: 'var(--cta-primary)' }}>{selectedOrder.orderId}</span>
+                  </h3>
+                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                    Khách: <strong>{selectedOrder.customer?.fullName}</strong> (SĐT: {selectedOrder.customer?.phone}) • Ngày: {selectedOrder.createdAt}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  style={{
+                    background: '#F1F0F7',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: '36px',
+                    height: '36px',
+                    fontSize: '18px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Table breakdown per product */}
+              <div style={{ marginBottom: 'var(--space-xl)' }}>
+                <h4 style={{ fontSize: '15px', marginBottom: '10px', color: 'var(--text-primary)' }}>
+                  Bóc tách chi phí & lợi nhuận từng mã sản phẩm trong đơn:
+                </h4>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)' }}>
+                        <th style={{ padding: '8px 10px' }}>MÃ & TÊN SP</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'center' }}>SL</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>GIÁ BÁN</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>GIÁ VỐN/HỘP</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>CP PHÁT SINH</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>TỔNG PHÍ</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right' }}>LÃI THỰC</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(selectedOrder.itemDetails || []).map((item, idx) => (
+                        <tr key={idx} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                          <td style={{ padding: '10px 8px' }}>
+                            <strong style={{ color: 'var(--cta-primary)' }}>[{item.code}]</strong> {item.name}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: '700' }}>
+                            {item.quantity} {item.unit || 'Hộp'}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: '600' }}>
+                            {formatAdminPrice(item.price)}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                            {formatAdminPrice(item.costPrice)}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                            {formatAdminPrice(item.extraCost)}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right', color: '#D97706', fontWeight: '700' }}>
+                            {formatAdminPrice(item.itemTotalCost)}
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: '800', color: '#059669' }}>
+                            +{formatAdminPrice(item.itemProfit)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Order Financial Summary Box */}
+              <div style={{
+                background: '#F0E8FF',
+                padding: 'var(--space-lg)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--cta-primary)',
+                marginBottom: 'var(--space-lg)'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span>Tổng số hộp mua:</span>
+                  <strong>{selectedOrder.totalBoxes} Hộp</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span>Tổng Doanh Thu Đơn Hàng:</span>
+                  <strong style={{ fontSize: '16px' }}>{formatAdminPrice(selectedOrder.totalRevenue)}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#B45309' }}>
+                  <span>Tổng Chi Phí (Giá vốn + Chi phí phát sinh):</span>
+                  <strong>- {formatAdminPrice(selectedOrder.totalCombinedCost)}</strong>
+                </div>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderTop: '2px solid rgba(124, 77, 255, 0.3)',
+                  paddingTop: '10px',
+                  marginTop: '10px'
+                }}>
+                  <div>
+                    <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                      LỢI NHUẬN THU VỀ TỪ ĐƠN NÀY:
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      Biên lợi nhuận ròng: <strong>{selectedOrder.overallMargin?.toFixed(2)}%</strong>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '24px', fontWeight: '800', color: '#059669', fontFamily: 'var(--font-heading)' }}>
+                    +{formatAdminPrice(selectedOrder.totalProfit)}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ textAlign: 'right' }}>
+                <button onClick={() => setSelectedOrder(null)} className="btn btn-primary">
+                  Đã hiểu, đóng cửa sổ
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: TẠO ĐƠN HÀNG MỚI (POS TRỰC TIẾP) */}
+        {showAddModal && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: 'var(--space-md)'
+          }}>
+            <div style={{
+              background: '#FFFFFF',
+              borderRadius: 'var(--radius-xl)',
+              maxWidth: '600px',
+              width: '100%',
+              padding: 'var(--space-2xl)',
+              boxShadow: 'var(--shadow-lg)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
+                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0 }}>
+                  Tạo Đơn Hàng Mới Tại Quầy (POS)
+                </h3>
+                <button
+                  onClick={() => setShowAddModal(false)}
+                  style={{ background: '#F1F0F7', border: 'none', borderRadius: '50%', width: '32px', height: '32px', cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateOrder}>
+                <div style={{ marginBottom: '12px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    Tên khách hàng:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nguyễn Văn A"
+                    value={newOrderForm.fullName}
+                    onChange={(e) => setNewOrderForm({ ...newOrderForm, fullName: e.target.value })}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)' }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '12px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    Số điện thoại:
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="0987654321"
+                    value={newOrderForm.phone}
+                    onChange={(e) => setNewOrderForm({ ...newOrderForm, phone: e.target.value })}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)' }}
+                  />
+                </div>
+
+                {/* Items selection */}
+                <div style={{ marginBottom: '16px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '8px' }}>
+                    Chọn hộp mù & số lượng:
+                  </label>
+                  {products.map(p => {
+                    const itemMatch = newOrderForm.items.find(it => it.id === p.id);
+                    const qty = itemMatch ? itemMatch.quantity : 0;
+
+                    return (
+                      <div
+                        key={p.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '8px 12px',
+                          border: '1px solid var(--border-light)',
+                          borderRadius: '8px',
+                          marginBottom: '6px',
+                          background: qty > 0 ? 'rgba(124, 77, 255, 0.05)' : '#FFF'
+                        }}
+                      >
+                        <div>
+                          <strong>[{p.code}]</strong> {p.name}
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                            Giá bán: 19.000đ | Vốn: {formatAdminPrice(p.costPrice)} | Lãi dự kiến: +{formatAdminPrice(p.expectedProfit)}/hộp
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newQty = Math.max(0, qty - 1);
+                              setNewOrderForm(prev => ({
+                                ...prev,
+                                items: newQty === 0
+                                  ? prev.items.filter(it => it.id !== p.id)
+                                  : prev.items.some(it => it.id === p.id)
+                                    ? prev.items.map(it => it.id === p.id ? { ...it, quantity: newQty } : it)
+                                    : [...prev.items, { id: p.id, quantity: newQty }]
+                              }));
+                            }}
+                            className="btn btn-sm btn-outline"
+                            style={{ width: '28px', height: '28px', padding: 0 }}
+                          >
+                            -
+                          </button>
+                          <span style={{ fontWeight: '700', width: '20px', textAlign: 'center' }}>
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newQty = qty + 1;
+                              setNewOrderForm(prev => ({
+                                ...prev,
+                                items: prev.items.some(it => it.id === p.id)
+                                  ? prev.items.map(it => it.id === p.id ? { ...it, quantity: newQty } : it)
+                                  : [...prev.items, { id: p.id, quantity: newQty }]
+                              }));
+                            }}
+                            className="btn btn-sm btn-outline"
+                            style={{ width: '28px', height: '28px', padding: 0 }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                  <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-outline">
+                    Hủy bỏ
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Tạo Đơn & Tính Lãi Ngay
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function AdminDashboardClient({ products }) {
+  return (
+    <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center' }}>Đang tải hệ thống quản trị...</div>}>
+      <AdminDashboardContent products={products} />
+    </Suspense>
+  );
+}
