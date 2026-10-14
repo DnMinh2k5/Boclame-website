@@ -26,26 +26,40 @@ function AdminDashboardContent({ products }) {
   const [savingProductId, setSavingProductId] = useState(null);
   const [inventoryMessage, setInventoryMessage] = useState('');
 
-  // Products state & modal
+  // Products & Costing state & modal
   const [allProductsList, setAllProductsList] = useState(products);
+  const [costProducts, setCostProducts] = useState(products);
+  const [editingProductCode, setEditingProductCode] = useState(null);
+  const [editCostForm, setEditCostForm] = useState({
+    setCost: 108000,
+    costPrice: 4500,
+    extraCost: 300,
+    suggestedPrice: 8000,
+    price: 9000,
+  });
+  const [savingCost, setSavingCost] = useState(false);
+  const [costMessage, setCostMessage] = useState('');
+
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [productSuccessMsg, setProductSuccessMsg] = useState('');
   const [newProductForm, setNewProductForm] = useState({
     name: '',
     code: '',
-    category: 'capybara',
+    category: 'brainrot',
     unit: 'Hộp',
-    price: 15000,
-    originalPrice: 25000,
-    combo3Price: 38000,
-    combo6Price: 72000,
-    set24Price: 216000,
+    setCost: 108000,
+    costPrice: 4500,
+    extraCost: 300,
+    suggestedPrice: 8000,
+    price: 9000,
+    originalPrice: 15000,
+    combo3Price: 22000,
+    combo6Price: 43000,
+    set24Price: 129000,
     stock: 50,
-    costPrice: 7000,
-    extraCost: 1000,
-    image: '/images/product-capybara-display.jpg',
-    images: ['/images/product-capybara-display.jpg'],
+    image: '/images/products/brainrot-1.jpg',
+    images: ['/images/products/brainrot-1.jpg'],
     collection: 'Bộ sưu tập mới',
     description: 'Mẫu blindbox mới nguyên seal 100%.',
     material: 'Nhựa PVC an toàn',
@@ -190,7 +204,7 @@ function AdminDashboardContent({ products }) {
   // Performance breakdown by product
   const productPerformance = useMemo(() => {
     const stats = {};
-    products.forEach(p => {
+    costProducts.forEach(p => {
       stats[p.code] = {
         code: p.code,
         name: p.name,
@@ -337,6 +351,82 @@ function AdminDashboardContent({ products }) {
     }
   };
 
+  const handleStartEditCost = (p) => {
+    setEditingProductCode(p.code);
+    setEditCostForm({
+      setCost: p.setCost || (p.costPrice ? p.costPrice * 24 : 108000),
+      costPrice: p.costPrice || 4500,
+      extraCost: p.extraCost !== undefined ? p.extraCost : 300,
+      suggestedPrice: p.suggestedPrice || Math.round((p.price || 15000) * 0.8),
+      price: p.price || 9000,
+    });
+    setCostMessage('');
+  };
+
+  const handleSaveCost = async (code) => {
+    setSavingCost(true);
+    setCostMessage('');
+    try {
+      const setCost = Number(editCostForm.setCost) || 0;
+      const costPrice = Number(editCostForm.costPrice) || 0;
+      const extraCost = Number(editCostForm.extraCost) >= 0 ? Number(editCostForm.extraCost) : 300;
+      const suggestedPrice = Number(editCostForm.suggestedPrice) || 0;
+      const price = Number(editCostForm.price) || 0;
+      const totalCost = costPrice + extraCost;
+      const expectedProfit = price - totalCost;
+      const profitMargin = price > 0 ? (expectedProfit / price) * 100 : 0;
+
+      const res = await fetch('/api/products', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          setCost,
+          costPrice,
+          extraCost,
+          suggestedPrice,
+          price,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể lưu định mức giá.');
+
+      setCostProducts((prev) =>
+        prev.map((item) =>
+          item.code === code
+            ? {
+                ...item,
+                setCost,
+                costPrice,
+                extraCost,
+                suggestedPrice,
+                price,
+                totalCost,
+                expectedProfit,
+                profitMargin,
+              }
+            : item
+        )
+      );
+
+      setAllProductsList((prev) =>
+        prev.map((item) =>
+          item.code === code
+            ? { ...item, price, costPrice, extraCost, suggestedPrice, setCost }
+            : item
+        )
+      );
+
+      setEditingProductCode(null);
+      setCostMessage(`✓ Đã cập nhật thành công giá vốn & giá bán cho mã [${code}]!`);
+      await loadOrders();
+    } catch (err) {
+      alert('Lỗi lưu giá: ' + err.message);
+    } finally {
+      setSavingCost(false);
+    }
+  };
+
   const handleCreateProduct = async (e) => {
     e.preventDefault();
     if (!newProductForm.name.trim()) {
@@ -344,19 +434,27 @@ function AdminDashboardContent({ products }) {
       return;
     }
     try {
+      const sc = Number(newProductForm.setCost) || (Number(newProductForm.costPrice) * 24);
+      const cp = Number(newProductForm.costPrice);
+      const ec = Number(newProductForm.extraCost) >= 0 ? Number(newProductForm.extraCost) : 300;
+      const sp = Number(newProductForm.suggestedPrice);
+      const pr = Number(newProductForm.price);
+
       const res = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newProductForm,
-          price: Number(newProductForm.price),
+          price: pr,
           originalPrice: Number(newProductForm.originalPrice),
           stock: Number(newProductForm.stock),
           totalStock: Number(newProductForm.stock),
-          costPrice: Number(newProductForm.costPrice),
-          extraCost: Number(newProductForm.extraCost),
+          setCost: sc,
+          costPrice: cp,
+          extraCost: ec,
+          suggestedPrice: sp,
           packPricing: {
-            single: { price: Number(newProductForm.price), units: 1, label: '1 Hộp lẻ', sub: 'Mở thử 1 bé' },
+            single: { price: pr, units: 1, label: '1 Hộp lẻ', sub: 'Mở thử 1 bé' },
             combo3: { price: Number(newProductForm.combo3Price), units: 3, label: 'Combo 3 hộp', sub: 'Tiết kiệm' },
             combo6: { price: Number(newProductForm.combo6Price), units: 6, label: 'Combo 6 hộp', sub: 'Tiết kiệm nhiều' },
             set24: { price: Number(newProductForm.set24Price), units: 24, label: 'Nguyên set 24 hộp', sub: 'Bóc thả ga' },
@@ -366,9 +464,22 @@ function AdminDashboardContent({ products }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Không thể tạo sản phẩm.');
       setAllProductsList((prev) => [...prev, data.product]);
+      const newCostProduct = {
+        ...data.product,
+        setCost: sc,
+        costPrice: cp,
+        extraCost: ec,
+        suggestedPrice: sp,
+        price: pr,
+        totalCost: cp + ec,
+        expectedProfit: pr - (cp + ec),
+        profitMargin: pr > 0 ? ((pr - (cp + ec)) / pr) * 100 : 0,
+      };
+      setCostProducts((prev) => [...prev, newCostProduct]);
       setShowAddProductModal(false);
       setProductSuccessMsg(`✓ Đã thêm mẫu "${data.product.name}" thành công!`);
       await loadInventory();
+      await loadOrders();
     } catch (err) {
       alert('Lỗi: ' + err.message);
     }
@@ -700,7 +811,7 @@ function AdminDashboardContent({ products }) {
           </button>
         </div>
 
-        {/* TAB 1: MASTER COSTING MATRIX (Bảng của người dùng cung cấp) */}
+        {/* TAB 1: MASTER COSTING MATRIX (Bảng định mức chi phí, giá vốn & lợi nhuận) */}
         {activeTab === 'master-costing' && (
           <div style={{
             background: '#FFFFFF',
@@ -710,109 +821,270 @@ function AdminDashboardContent({ products }) {
             border: '1px solid var(--border-light)',
             marginBottom: 'var(--space-2xl)'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)', flexWrap: 'wrap', gap: '12px' }}>
               <div>
                 <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0, color: 'var(--text-primary)' }}>
-                  Bảng Định Mức Giá Vốn & Lợi Nhuận Sản Phẩm
+                  Bảng Định Mức Giá Vốn & Lợi Nhuận Trên Hộp
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '4px 0 0 0' }}>
-                  Thông tin nội bộ: Chỉ Admin mới có quyền xem các cột Giá vốn, Chi phí phát sinh, Tổng chi phí, Lợi nhuận & Biên lợi nhuận. Khách hàng chỉ thấy Tên và Giá bán niêm yết.
+                  Admin có thể nhập trực tiếp Giá nhập 1 set, Giá nhập/hộp, Chi phí/đơn, Giá bán đề xuất và Chốt giá bán để hệ thống tự động tính lãi.
                 </p>
               </div>
-              <span style={{ fontSize: '12px', background: '#FEF3C7', color: '#92400E', padding: '4px 10px', borderRadius: '6px', fontWeight: '700' }}>
-                🔒 DỮ LIỆU BẢO MẬT ADMIN
-              </span>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductModal(true)}
+                  className="btn btn-primary btn-sm"
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <span>➕</span> Thêm mặt hàng mới (Tên, Ảnh & Giá)
+                </button>
+                <span style={{ fontSize: '12px', background: '#FEF3C7', color: '#92400E', padding: '6px 12px', borderRadius: '6px', fontWeight: '700' }}>
+                  🔒 DỮ LIỆU BẢO MẬT ADMIN
+                </span>
+              </div>
             </div>
 
+            {costMessage && (
+              <div style={{ background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', padding: '10px 16px', borderRadius: '8px', marginBottom: '16px', fontWeight: '600' }}>
+                {costMessage}
+              </div>
+            )}
+
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1050px' }}>
                 <thead>
-                  <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)', color: 'var(--text-primary)', fontSize: '13px', textTransform: 'uppercase' }}>
-                    <th style={{ padding: '12px 14px' }}>MÃ SP</th>
-                    <th style={{ padding: '12px 14px' }}>TÊN SP</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center' }}>ĐVT</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>GIÁ VỐN</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>CP PHÁT SINH</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>TỔNG CHI PHÍ</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>GIÁ BÁN DỰ KIẾN</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>LỢI NHUẬN DỰ KIẾN</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>BIÊN LỢI NHUẬN (%)</th>
+                  <tr style={{ background: '#F4F3F8', borderBottom: '2px solid var(--border-medium)', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <th style={{ padding: '12px 10px' }}>MÃ SP</th>
+                    <th style={{ padding: '12px 10px' }}>TÊN SẢN PHẨM</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>GIÁ NHẬP 1 SET</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>GIÁ NHẬP / HỘP</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>CHI PHÍ / ĐƠN</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>GIÁ VỐN / HỘP</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>GIÁ BÁN ĐỀ XUẤT</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>CHỐT GIÁ BÁN</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>LÃI / HỘP</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'right' }}>% LÃI</th>
+                    <th style={{ padding: '12px 10px', textAlign: 'center' }}>THAO TÁC</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map((p, idx) => (
-                    <tr
-                      key={p.code}
-                      style={{
-                        borderBottom: '1px solid var(--border-light)',
-                        background: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
-                        fontSize: '14px'
-                      }}
-                    >
-                      <td style={{ padding: '14px', fontWeight: '800', color: 'var(--cta-primary)' }}>
-                        {p.code}
-                      </td>
-                      <td style={{ padding: '14px', fontWeight: '600' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <Image
-                            src={p.image}
-                            alt={p.name}
-                            width={36}
-                            height={36}
-                            style={{ borderRadius: '6px', objectFit: 'cover' }}
-                          />
-                          <span>{p.name}</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                        <span style={{ background: '#F1F0F7', padding: '2px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                          {p.unit || 'Hộp'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', color: 'var(--text-secondary)' }}>
-                        {formatAdminPrice(p.costPrice)}
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', color: 'var(--text-secondary)' }}>
-                        {formatAdminPrice(p.extraCost)}
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: '#D97706' }}>
-                        {formatAdminPrice(p.totalCost)}
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>
-                        {formatAdminPrice(p.price)}
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: '#059669' }}>
-                        +{formatAdminPrice(p.expectedProfit)}
-                      </td>
-                      <td style={{ padding: '14px', textAlign: 'right', fontWeight: '800', color: 'var(--cta-primary)' }}>
-                        {p.profitMargin?.toFixed(2)}%
-                      </td>
-                    </tr>
-                  ))}
+                  {costProducts.map((p, idx) => {
+                    const isEditing = editingProductCode === p.code;
+
+                    if (isEditing) {
+                      const curSet = Number(editCostForm.setCost) || 0;
+                      const curCost = Number(editCostForm.costPrice) || 0;
+                      const curExtra = Number(editCostForm.extraCost) >= 0 ? Number(editCostForm.extraCost) : 300;
+                      const curTotalCost = curCost + curExtra;
+                      const curSuggested = Number(editCostForm.suggestedPrice) || 0;
+                      const curPrice = Number(editCostForm.price) || 0;
+                      const curProfit = curPrice - curTotalCost;
+                      const curMargin = curPrice > 0 ? (curProfit / curPrice) * 100 : 0;
+
+                      return (
+                        <tr
+                          key={p.code}
+                          style={{
+                            borderBottom: '2px solid var(--cta-primary)',
+                            background: '#F5F3FF',
+                            fontSize: '13px'
+                          }}
+                        >
+                          <td style={{ padding: '12px 10px', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                            {p.code}
+                          </td>
+                          <td style={{ padding: '12px 10px', fontWeight: '700' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <Image
+                                src={p.image}
+                                alt={p.name}
+                                width={32}
+                                height={32}
+                                style={{ borderRadius: '6px', objectFit: 'cover' }}
+                              />
+                              <span>{p.name}</span>
+                            </div>
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                            <input
+                              type="number"
+                              step="1000"
+                              value={editCostForm.setCost}
+                              onChange={(e) => {
+                                const sc = Number(e.target.value);
+                                setEditCostForm((prev) => ({
+                                  ...prev,
+                                  setCost: sc,
+                                  costPrice: Math.round(sc / 24),
+                                }));
+                              }}
+                              style={{ width: '95px', padding: '4px 6px', textAlign: 'right', borderRadius: '4px', border: '1px solid var(--cta-primary)', fontWeight: '700' }}
+                            />
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                            <input
+                              type="number"
+                              step="50"
+                              value={editCostForm.costPrice}
+                              onChange={(e) => setEditCostForm({ ...editCostForm, costPrice: Number(e.target.value) })}
+                              style={{ width: '80px', padding: '4px 6px', textAlign: 'right', borderRadius: '4px', border: '1px solid var(--cta-primary)', fontWeight: '700' }}
+                            />
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                            <input
+                              type="number"
+                              step="50"
+                              value={editCostForm.extraCost}
+                              onChange={(e) => setEditCostForm({ ...editCostForm, extraCost: Number(e.target.value) })}
+                              style={{ width: '70px', padding: '4px 6px', textAlign: 'right', borderRadius: '4px', border: '1px solid var(--cta-primary)' }}
+                            />
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: '800', color: '#D97706' }}>
+                            {formatAdminPrice(curTotalCost)}
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                            <input
+                              type="number"
+                              step="500"
+                              value={editCostForm.suggestedPrice}
+                              onChange={(e) => setEditCostForm({ ...editCostForm, suggestedPrice: Number(e.target.value) })}
+                              style={{ width: '80px', padding: '4px 6px', textAlign: 'right', borderRadius: '4px', border: '1px solid var(--cta-primary)' }}
+                            />
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                            <input
+                              type="number"
+                              step="1000"
+                              value={editCostForm.price}
+                              onChange={(e) => setEditCostForm({ ...editCostForm, price: Number(e.target.value) })}
+                              style={{ width: '85px', padding: '4px 6px', textAlign: 'right', borderRadius: '4px', border: '2px solid var(--cta-primary)', fontWeight: '800' }}
+                            />
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: '800', color: curProfit >= 0 ? '#059669' : '#DC2626' }}>
+                            {curProfit >= 0 ? '+' : ''}{formatAdminPrice(curProfit)}
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                            {curMargin.toFixed(0)}%
+                          </td>
+                          <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                              <button
+                                type="button"
+                                disabled={savingCost}
+                                onClick={() => handleSaveCost(p.code)}
+                                className="btn btn-sm btn-primary"
+                                style={{ padding: '4px 10px', fontSize: '12px' }}
+                              >
+                                {savingCost ? '...' : '💾 Lưu'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingProductCode(null)}
+                                className="btn btn-sm btn-outline"
+                                style={{ padding: '4px 8px', fontSize: '12px' }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    return (
+                      <tr
+                        key={p.code}
+                        style={{
+                          borderBottom: '1px solid var(--border-light)',
+                          background: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFD',
+                          fontSize: '13px'
+                        }}
+                      >
+                        <td style={{ padding: '14px 10px', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                          {p.code}
+                        </td>
+                        <td style={{ padding: '14px 10px', fontWeight: '600' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <Image
+                              src={p.image}
+                              alt={p.name}
+                              width={36}
+                              height={36}
+                              style={{ borderRadius: '6px', objectFit: 'cover' }}
+                            />
+                            <span>{p.name}</span>
+                          </div>
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                          {formatAdminPrice(p.setCost || (p.costPrice * 24))}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                          {formatAdminPrice(p.costPrice)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                          {formatAdminPrice(p.extraCost)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', fontWeight: '700', color: '#D97706' }}>
+                          {formatAdminPrice(p.totalCost)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                          {formatAdminPrice(p.suggestedPrice || Math.round(p.price * 0.85))}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', fontWeight: '800', color: 'var(--text-primary)' }}>
+                          {formatAdminPrice(p.price)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', fontWeight: '800', color: '#059669' }}>
+                          +{formatAdminPrice(p.expectedProfit)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'right', fontWeight: '800', color: 'var(--cta-primary)' }}>
+                          {p.profitMargin?.toFixed(0)}%
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditCost(p)}
+                            className="btn btn-sm btn-outline"
+                            style={{ padding: '4px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                            title="Chỉnh sửa định mức giá vốn & giá bán"
+                          >
+                            ✏️ Sửa giá
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
-                  <tr style={{ background: '#F0E8FF', fontWeight: '800', borderTop: '2px solid var(--cta-primary)', fontSize: '14px' }}>
-                    <td colSpan={3} style={{ padding: '14px' }}>
-                      BÌNH QUÂN / ĐỊNH MỨC TOÀN HỆ THỐNG
+                  <tr style={{ background: '#F0E8FF', fontWeight: '800', borderTop: '2px solid var(--cta-primary)', fontSize: '13px' }}>
+                    <td colSpan={2} style={{ padding: '14px 10px' }}>
+                      BÌNH QUÂN ĐỊNH MỨC ({costProducts.length} MẶT HÀNG)
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right' }}>
-                      {formatAdminPrice(products.reduce((s, p) => s + p.costPrice, 0) / products.length)}
+                    <td style={{ padding: '14px 10px', textAlign: 'right' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + (p.setCost || p.costPrice * 24), 0) / (costProducts.length || 1))}
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right' }}>
-                      {formatAdminPrice(products.reduce((s, p) => s + p.extraCost, 0) / products.length)}
+                    <td style={{ padding: '14px 10px', textAlign: 'right' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + p.costPrice, 0) / (costProducts.length || 1))}
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right', color: '#D97706' }}>
-                      {formatAdminPrice(products.reduce((s, p) => s + p.totalCost, 0) / products.length)}
+                    <td style={{ padding: '14px 10px', textAlign: 'right' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + p.extraCost, 0) / (costProducts.length || 1))}
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right', color: 'var(--cta-primary)' }}>
-                      {formatAdminPrice(products.reduce((s, p) => s + p.price, 0) / products.length)}
+                    <td style={{ padding: '14px 10px', textAlign: 'right', color: '#D97706' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + p.totalCost, 0) / (costProducts.length || 1))}
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right', color: '#059669' }}>
-                      +{formatAdminPrice(products.reduce((s, p) => s + p.expectedProfit, 0) / products.length)}
+                    <td style={{ padding: '14px 10px', textAlign: 'right' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + (p.suggestedPrice || p.price * 0.85), 0) / (costProducts.length || 1))}
                     </td>
-                    <td style={{ padding: '14px', textAlign: 'right', color: 'var(--cta-primary)' }}>
-                      {(products.reduce((s, p) => s + p.profitMargin, 0) / products.length).toFixed(2)}%
+                    <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--cta-primary)' }}>
+                      {formatAdminPrice(costProducts.reduce((s, p) => s + p.price, 0) / (costProducts.length || 1))}
                     </td>
+                    <td style={{ padding: '14px 10px', textAlign: 'right', color: '#059669' }}>
+                      +{formatAdminPrice(costProducts.reduce((s, p) => s + p.expectedProfit, 0) / (costProducts.length || 1))}
+                    </td>
+                    <td style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--cta-primary)' }}>
+                      {(costProducts.reduce((s, p) => s + p.profitMargin, 0) / (costProducts.length || 1)).toFixed(0)}%
+                    </td>
+                    <td style={{ padding: '14px 10px', textAlign: 'center' }}>-</td>
                   </tr>
                 </tfoot>
               </table>
@@ -1872,21 +2144,108 @@ function AdminDashboardContent({ products }) {
                   </div>
                 </div>
 
+                {/* Định Mức Giá Vốn & Chi Phí Nhập Hàng */}
+                <div style={{ background: '#FFFBEB', padding: '14px', borderRadius: '8px', border: '1px solid #FDE68A', marginBottom: '14px' }}>
+                  <div style={{ fontWeight: '700', fontSize: '13px', marginBottom: '10px', color: '#92400E', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>📦</span> Định Mức Giá Nhập & Chi Phí (Dành Cho Admin)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '10px' }}>
+                    <div>
+                      <label style={{ fontSize: '12px', display: 'block', fontWeight: '700', color: '#92400E', marginBottom: '4px' }}>
+                        Giá nhập 1 set (đ)
+                      </label>
+                      <input
+                        type="number"
+                        step="1000"
+                        placeholder="VD: 108000"
+                        value={newProductForm.setCost}
+                        onChange={(e) => {
+                          const sc = Number(e.target.value);
+                          setNewProductForm({
+                            ...newProductForm,
+                            setCost: sc,
+                            costPrice: Math.round(sc / 24),
+                          });
+                        }}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid #FCD34D', fontWeight: '700' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', display: 'block', fontWeight: '700', color: '#92400E', marginBottom: '4px' }}>
+                        Giá nhập / hộp (đ)
+                      </label>
+                      <input
+                        type="number"
+                        step="100"
+                        placeholder="VD: 4500"
+                        value={newProductForm.costPrice}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: e.target.value })}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid #FCD34D', fontWeight: '700' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', display: 'block', fontWeight: '700', color: '#92400E', marginBottom: '4px' }}>
+                        Chi phí / đơn (đ)
+                      </label>
+                      <input
+                        type="number"
+                        step="50"
+                        placeholder="300"
+                        value={newProductForm.extraCost}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, extraCost: e.target.value })}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid #FCD34D' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', display: 'block', fontWeight: '700', color: '#B45309', marginBottom: '4px' }}>
+                        Giá vốn / hộp (Tổng)
+                      </label>
+                      <div style={{ padding: '6px 8px', background: '#FEF3C7', borderRadius: '4px', border: '1px solid #F59E0B', fontWeight: '800', color: '#B45309', fontSize: '13px' }}>
+                        {formatAdminPrice((Number(newProductForm.costPrice) || 0) + (Number(newProductForm.extraCost) >= 0 ? Number(newProductForm.extraCost) : 300))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Pricing: Lẻ & Combo */}
                 <div style={{ background: '#FAFAFD', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-light)', marginBottom: '14px' }}>
-                  <div style={{ fontWeight: '700', fontSize: '13px', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                    💰 Cài Đặt Giá Bán Lẻ & Combo
+                  <div style={{ fontWeight: '700', fontSize: '13px', marginBottom: '8px', color: 'var(--text-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>💰 Cài Đặt Giá Bán Lẻ & Combo Ngoài Website</span>
+                    {Number(newProductForm.price) > 0 && (
+                      <span style={{ fontSize: '12px', fontWeight: '700', color: '#059669', background: '#D1FAE5', padding: '2px 8px', borderRadius: '4px' }}>
+                        Lãi: +{formatAdminPrice(Number(newProductForm.price) - ((Number(newProductForm.costPrice) || 0) + (Number(newProductForm.extraCost) >= 0 ? Number(newProductForm.extraCost) : 300)))} ({Math.round(((Number(newProductForm.price) - ((Number(newProductForm.costPrice) || 0) + (Number(newProductForm.extraCost) >= 0 ? Number(newProductForm.extraCost) : 300))) / Number(newProductForm.price)) * 100)}% lãi)
+                      </span>
+                    )}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
                     <div>
-                      <label style={{ fontSize: '12px', display: 'block', color: 'var(--text-secondary)' }}>1 Hộp lẻ (đ)</label>
+                      <label style={{ fontSize: '12px', display: 'block', color: 'var(--text-secondary)' }}>Giá đề xuất (đ)</label>
+                      <input
+                        type="number"
+                        step="500"
+                        value={newProductForm.suggestedPrice}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, suggestedPrice: e.target.value })}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-medium)' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', display: 'block', fontWeight: '700', color: 'var(--cta-primary)' }}>CHỐT GIÁ BÁN (1 hộp)</label>
                       <input
                         type="number"
                         required
                         step="1000"
                         value={newProductForm.price}
-                        onChange={(e) => setNewProductForm({ ...newProductForm, price: e.target.value })}
-                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontWeight: '700' }}
+                        onChange={(e) => {
+                          const p = Number(e.target.value);
+                          setNewProductForm({
+                            ...newProductForm,
+                            price: p,
+                            combo3Price: Math.round(p * 3 * 0.85),
+                            combo6Price: Math.round(p * 6 * 0.8),
+                            set24Price: Math.round(p * 24 * 0.6),
+                          });
+                        }}
+                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '2px solid var(--cta-primary)', fontWeight: '800' }}
                       />
                     </div>
                     <div>
@@ -1925,45 +2284,19 @@ function AdminDashboardContent({ products }) {
                   </div>
                 </div>
 
-                {/* Số lượng tồn kho & Chi phí Admin */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '14px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px' }}>
-                      Số lượng nhập kho ban đầu
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="0"
-                      value={newProductForm.stock}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, stock: e.target.value })}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontWeight: '700' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: '#B45309' }}>
-                      Giá vốn / hộp (Admin)
-                    </label>
-                    <input
-                      type="number"
-                      step="500"
-                      value={newProductForm.costPrice}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: e.target.value })}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: '#B45309' }}>
-                      CP phát sinh / hộp (Admin)
-                    </label>
-                    <input
-                      type="number"
-                      step="100"
-                      value={newProductForm.extraCost}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, extraCost: e.target.value })}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)' }}
-                    />
-                  </div>
+                {/* Số lượng tồn kho ban đầu */}
+                <div style={{ marginBottom: '14px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    Số lượng nhập kho ban đầu (Hộp) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={newProductForm.stock}
+                    onChange={(e) => setNewProductForm({ ...newProductForm, stock: e.target.value })}
+                    style={{ width: '100%', maxWidth: '200px', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontWeight: '700' }}
+                  />
                 </div>
 
                 {/* Mô tả */}

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAllProducts, saveCustomProduct, deleteCustomProduct } from '@/lib/storage';
+import { getAllProducts, saveCustomProduct, deleteCustomProduct, updateProductPricing } from '@/lib/storage';
 import { verifyAdminSession } from '@/lib/admin-auth';
 
 export const runtime = 'nodejs';
@@ -47,6 +47,32 @@ export async function POST(request) {
   }
 }
 
+export async function PATCH(request) {
+  if (!(await verifyAdminSession())) {
+    return NextResponse.json({ message: 'Bạn cần đăng nhập quyền Quản trị viên (Admin).' }, { status: 401 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ message: 'Dữ liệu không hợp lệ.' }, { status: 400 });
+  }
+
+  const codeOrId = body.code || body.id;
+  if (!codeOrId) {
+    return NextResponse.json({ message: 'Thiếu mã hoặc ID sản phẩm.' }, { status: 400 });
+  }
+
+  try {
+    const updated = updateProductPricing(codeOrId, body);
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error updating product pricing:', error);
+    return NextResponse.json({ message: 'Không thể cập nhật giá: ' + error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(request) {
   if (!(await verifyAdminSession())) {
     return NextResponse.json({ message: 'Bạn cần đăng nhập quyền Quản trị viên (Admin).' }, { status: 401 });
@@ -65,3 +91,4 @@ export async function DELETE(request) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 }
+

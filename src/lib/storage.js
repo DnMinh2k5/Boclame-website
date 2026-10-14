@@ -67,7 +67,59 @@ function writeDb(data) {
 export function getAllProducts() {
   const db = readDb();
   const custom = db.customProducts || [];
-  return [...baseProducts, ...custom];
+  const overrides = db.productCostOverrides || {};
+  const all = [...baseProducts, ...custom];
+  return all.map((p) => {
+    const ov = overrides[p.code] || overrides[String(p.id)] || {};
+    return {
+      ...p,
+      ...ov,
+      price: ov.price !== undefined ? Number(ov.price) : p.price,
+    };
+  });
+}
+
+export function updateProductPricing(codeOrId, updates) {
+  const db = readDb();
+  db.productCostOverrides = db.productCostOverrides || {};
+  const key = String(codeOrId);
+  const existing = db.productCostOverrides[key] || {};
+  
+  const sanitized = {};
+  if (updates.setCost !== undefined) sanitized.setCost = Number(updates.setCost);
+  if (updates.costPrice !== undefined) sanitized.costPrice = Number(updates.costPrice);
+  if (updates.extraCost !== undefined) sanitized.extraCost = Number(updates.extraCost);
+  if (updates.suggestedPrice !== undefined) sanitized.suggestedPrice = Number(updates.suggestedPrice);
+  if (updates.price !== undefined) sanitized.price = Number(updates.price);
+  
+  db.productCostOverrides[key] = {
+    ...existing,
+    ...sanitized,
+    updatedAt: new Date().toISOString(),
+  };
+
+  // If this product is also in customProducts, update it directly
+  const customIdx = (db.customProducts || []).findIndex(
+    p => String(p.id) === key || String(p.code) === key
+  );
+  if (customIdx >= 0) {
+    const cp = db.customProducts[customIdx];
+    const newPrice = sanitized.price !== undefined ? sanitized.price : cp.price;
+    db.customProducts[customIdx] = {
+      ...cp,
+      ...sanitized,
+      price: newPrice,
+      packPricing: {
+        single: { price: newPrice, units: 1, label: '1 Hộp lẻ', sub: 'Mở thử 1 bé' },
+        combo3: { price: Math.round(newPrice * 3 * 0.85), units: 3, label: 'Combo 3 hộp', sub: 'Tiết kiệm' },
+        combo6: { price: Math.round(newPrice * 6 * 0.8), units: 6, label: 'Combo 6 hộp', sub: 'Tiết kiệm nhiều' },
+        set24: { price: Math.round(newPrice * 24 * 0.6), units: 24, label: 'Nguyên set 24 hộp', sub: 'Bóc thả ga' },
+      }
+    };
+  }
+
+  writeDb(db);
+  return db.productCostOverrides[key];
 }
 
 export function saveCustomProduct(productData) {
@@ -84,6 +136,11 @@ export function saveCustomProduct(productData) {
     .replace(/đ/g, 'd')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+  const setCost = Number(productData.setCost) || (Number(productData.costPrice) ? Number(productData.costPrice) * 24 : 108000);
+  const costPrice = Number(productData.costPrice) || (Number(productData.setCost) ? Math.round(Number(productData.setCost) / 24) : 4500);
+  const extraCost = productData.extraCost !== undefined ? Number(productData.extraCost) : 300;
+  const suggestedPrice = Number(productData.suggestedPrice) || Math.round((Number(productData.price) || 15000) * 0.85);
 
   const newProduct = {
     id: newId,
@@ -117,8 +174,10 @@ export function saveCustomProduct(productData) {
     brand: productData.brand || 'Bóc Là Mê',
     reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
     // Admin cost attributes
-    costPrice: Number(productData.costPrice) || Math.round((Number(productData.price) || 15000) * 0.45),
-    extraCost: Number(productData.extraCost) || 1000,
+    setCost,
+    costPrice,
+    extraCost,
+    suggestedPrice,
   };
 
   const existingIdx = db.customProducts.findIndex(p => p.id === newId || p.code === code);
