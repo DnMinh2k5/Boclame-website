@@ -17,8 +17,8 @@ export default function Footer() {
                 height={46}
                 style={{ objectFit: 'contain', borderRadius: '8px' }}
               />
-              <div className="logo" style={{ color: '#7C4DFF', fontSize: '22px' }}>
-                BÓC LÀ MÊ<span className="question-mark">?</span>
+              <div className="logo" style={{ color: 'var(--cta-primary)', fontSize: '22px', fontWeight: '800' }}>
+                BÓC LÀ MÊ
               </div>
             </Link>
             <p className="footer-slogan">
@@ -55,23 +55,23 @@ export default function Footer() {
           <div>
             <h4 className="footer-heading">Liên Hệ Shop</h4>
             <div className="footer-contact-item">
-              <span className="icon">👥</span>
+              <span className="footer-dot">•</span>
               <a href="https://www.facebook.com/profile.php?id=61595107913027" target="_blank" rel="noopener noreferrer">Fanpage Facebook</a>
             </div>
             <div className="footer-contact-item">
-              <span className="icon">🎵</span>
+              <span className="footer-dot">•</span>
               <a href="https://www.tiktok.com/@boc_la_me?lang=vi-VN" target="_blank" rel="noopener noreferrer">TikTok: @boc_la_me</a>
             </div>
             <div className="footer-contact-item">
-              <span className="icon">📸</span>
+              <span className="footer-dot">•</span>
               <a href="https://www.instagram.com/boc_la_me/" target="_blank" rel="noopener noreferrer">Instagram: @boc_la_me</a>
             </div>
             <div className="footer-contact-item">
-              <span className="icon">✉️</span>
+              <span className="footer-dot">•</span>
               <a href="mailto:boclame@gmail.com">boclame@gmail.com</a>
             </div>
             <div className="footer-contact-item">
-              <span className="icon">📍</span>
+              <span className="footer-dot">•</span>
               <span>Hà Nội (Chỉ giao nội thành Hà Nội)</span>
             </div>
           </div>

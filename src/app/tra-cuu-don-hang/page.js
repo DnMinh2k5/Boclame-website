@@ -35,11 +35,11 @@ function TrackingContent() {
       const matched = await response.json();
       if (!response.ok) throw new Error(matched.message || 'Không thể tra cứu đơn hàng.');
       const statusMap = {
-        pending: 'Chờ tiếp nhận đơn ⏳',
-        processing: 'Đang đóng gói chống sốc 📦',
-        delivering: 'Đang vận chuyển 🛵',
-        completed: 'Đã giao hàng thành công 🎉',
-        cancelled: 'Đơn đã hủy ❌',
+        pending: 'Chờ tiếp nhận đơn',
+        processing: 'Đang đóng gói chống sốc',
+        delivering: 'Đang vận chuyển',
+        completed: 'Đã giao hàng thành công',
+        cancelled: 'Đơn đã hủy',
       };
       setTrackingResult({
         orderCode: matched.orderId,
@@ -86,7 +86,13 @@ function TrackingContent() {
 
       {/* Search Form Card */}
       <div className="tracking-form-card">
-        <div className="tracking-icon">📦</div>
+        <div className="tracking-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--primary)' }}>
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+        </div>
         <form onSubmit={(e) => { e.preventDefault(); handleTrack(); }}>
           <div className="form-group" style={{ textAlign: 'left' }}>
             <label htmlFor="track-phone">Số điện thoại đặt hàng</label>
@@ -119,7 +125,7 @@ function TrackingContent() {
               disabled={loading}
               id="btn-track-submit"
             >
-              {loading ? '🔍 Đang tra cứu...' : 'Tra cứu ngay'}
+              {loading ? 'Đang tra cứu...' : 'Tra cứu ngay'}
             </button>
           </div>
         </form>
@@ -147,7 +153,14 @@ function TrackingContent() {
 
           {/* Status Badge */}
           <div className="tracking-status">
-            <div className="tracking-status-icon">🛵</div>
+            <div className="tracking-status-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(43, 196, 168, 0.1)', color: 'var(--accent-green)', flexShrink: 0 }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+            </div>
             <div>
               <div className="tracking-status-text">{trackingResult.status}</div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>

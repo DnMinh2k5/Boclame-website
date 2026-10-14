@@ -53,7 +53,7 @@ export default function Header() {
       {/* Announcement Bar */}
       {announcementVisible && (
         <div className="announcement-bar">
-          <span>🚚 CHỈ SHIP NỘI THÀNH HÀ NỘI • FREESHIP 100% MỌI ĐƠN HÀNG • 100% NGUYÊN SEAL</span>
+          <span>CHỈ GIAO HÀ NỘI • MIỄN PHÍ VẬN CHUYỂN 100% • CAM KẾT 100% NGUYÊN SEAL</span>
           <button
             className="close-btn"
             onClick={() => setAnnouncementVisible(false)}
@@ -79,7 +79,7 @@ export default function Header() {
               style={{ objectFit: 'contain', borderRadius: '10px' }}
             />
             <span className="brand-title">
-              BÓC LÀ MÊ<span className="question-mark">?</span>
+              BÓC LÀ MÊ
             </span>
           </Link>
 
@@ -202,7 +202,9 @@ export default function Header() {
         {user ? (
           <div className="mobile-user-panel">
             <div className="mobile-user-header">
-              <span className="mobile-user-avatar">{user.role === 'admin' ? '🛡️' : '👤'}</span>
+              <span className="mobile-user-avatar" style={{ fontSize: '14px', fontWeight: '700' }}>
+                {user.role === 'admin' ? 'AD' : (user.name?.[0] || 'U')}
+              </span>
               <div>
                 <div className="mobile-user-name">{user.role === 'admin' ? 'Quản Trị Viên' : user.name}</div>
                 <div className="mobile-user-meta">{user.email || user.phone}</div>
@@ -211,11 +213,11 @@ export default function Header() {
             <div className="mobile-user-links">
               {user.role === 'admin' ? (
                 <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
-                  📊 Bảng điều khiển Admin
+                  Bảng điều khiển Admin
                 </Link>
               ) : (
                 <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
-                  📦 Đơn hàng của tôi
+                  Đơn hàng của tôi
                 </Link>
               )}
               <button
@@ -223,7 +225,7 @@ export default function Header() {
                 onClick={() => { logout(); setMobileMenuOpen(false); }}
                 className="mobile-user-link-btn secondary"
               >
-                🚪 Đăng xuất
+                Đăng xuất
               </button>
             </div>
           </div>
@@ -234,19 +236,19 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="mobile-login-banner-btn"
             >
-              <span>🔑 Đăng nhập / Đăng ký</span>
+              <span>Đăng nhập / Đăng ký</span>
               <span className="arrow">→</span>
             </Link>
           </div>
         )}
 
         <nav>
-          <Link href="/" onClick={() => setMobileMenuOpen(false)}>🏠 Trang chủ</Link>
-          <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>🛍️ Tất cả hộp mù</Link>
-          <Link href="/san-pham?filter=new" onClick={() => setMobileMenuOpen(false)}>🆕 Hàng mới về</Link>
-          <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>📸 Góc Bóc Túi</Link>
-          <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>📦 Tra cứu đơn hàng</Link>
-          <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>🛡️ Cam kết & Đổi trả</Link>
+          <Link href="/" onClick={() => setMobileMenuOpen(false)}>Trang chủ</Link>
+          <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>Tất cả hộp mù</Link>
+          <Link href="/san-pham?filter=new" onClick={() => setMobileMenuOpen(false)}>Hàng mới về</Link>
+          <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>Góc Bóc Túi</Link>
+          <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>Tra cứu đơn hàng</Link>
+          <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết & Đổi trả</Link>
         </nav>
         <div className="mobile-social-block">
           <strong>Theo dõi Bóc Là Mê</strong>

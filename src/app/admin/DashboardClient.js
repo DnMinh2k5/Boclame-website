@@ -614,13 +614,13 @@ function AdminDashboardContent({ products }) {
               className="btn btn-primary btn-sm"
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <span>➕</span> Tạo đơn tại quầy (POS)
+              + Tạo đơn tại quầy (POS)
             </button>
             <Link href="/" className="btn btn-secondary btn-sm">
-              🏠 Về trang chủ
+              Về trang chủ
             </Link>
             <button type="button" onClick={handleLogout} className="btn btn-outline btn-sm">
-              🔒 Đăng xuất
+              Đăng xuất
             </button>
           </div>
         </div>
@@ -645,7 +645,12 @@ function AdminDashboardContent({ products }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>TỔNG DOANH THU</span>
-              <span style={{ fontSize: '20px' }}>💵</span>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.08)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="1" x2="12" y2="23" />
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+              </div>
             </div>
             <div style={{ fontSize: '26px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
               {formatAdminPrice(overallMetrics.totalRevenue)}
@@ -665,7 +670,13 @@ function AdminDashboardContent({ products }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>TỔNG CHI PHÍ</span>
-              <span style={{ fontSize: '20px' }}>📦</span>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(217, 119, 6, 0.08)', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
             </div>
             <div style={{ fontSize: '26px', fontWeight: '800', color: '#D97706', fontFamily: 'var(--font-heading)' }}>
               {formatAdminPrice(overallMetrics.totalCombinedCost)}
@@ -685,7 +696,11 @@ function AdminDashboardContent({ products }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ fontSize: '13px', fontWeight: '700', letterSpacing: '0.5px', opacity: 0.9 }}>TỔNG LỢI NHUẬN THU VỀ</span>
-              <span style={{ fontSize: '20px' }}>💰</span>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.2)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+              </div>
             </div>
             <div style={{ fontSize: '28px', fontWeight: '800', fontFamily: 'var(--font-heading)' }}>
               +{formatAdminPrice(overallMetrics.netProfit)}
@@ -705,7 +720,12 @@ function AdminDashboardContent({ products }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>BIÊN LỢI NHUẬN TRUNG BÌNH</span>
-              <span style={{ fontSize: '20px' }}>📈</span>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.08)', color: 'var(--accent-green)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                  <polyline points="17 6 23 6 23 12" />
+                </svg>
+              </div>
             </div>
             <div style={{ fontSize: '26px', fontWeight: '800', color: 'var(--cta-primary)', fontFamily: 'var(--font-heading)' }}>
               {overallMetrics.avgMargin.toFixed(2)}%
@@ -743,7 +763,7 @@ function AdminDashboardContent({ products }) {
               whiteSpace: 'nowrap'
             }}
           >
-            <span>📋</span> Quản Lý Đơn Hàng & Tính Lãi ({filteredOrders.length})
+            Quản Lý Đơn Hàng & Tính Lãi ({filteredOrders.length})
           </button>
           <button
             onClick={() => setActiveTab('master-costing')}
@@ -763,7 +783,7 @@ function AdminDashboardContent({ products }) {
               whiteSpace: 'nowrap'
             }}
           >
-            <span>🏷️</span> Bảng Định Mức Giá Vốn & Lợi Nhuận Dự Kiến (4 SP)
+            Bảng Định Mức Giá Vốn & Lợi Nhuận Dự Kiến (4 SP)
           </button>
           <button
             onClick={() => setActiveTab('product-performance')}
@@ -783,7 +803,7 @@ function AdminDashboardContent({ products }) {
               whiteSpace: 'nowrap'
             }}
           >
-            <span>📊</span> Hiệu Suất & Lợi Nhuận Theo Từng Mã SP
+            Hiệu Suất & Lợi Nhuận Theo Từng Mã SP
           </button>
           <button
             onClick={() => setActiveTab('inventory')}
@@ -795,7 +815,7 @@ function AdminDashboardContent({ products }) {
               display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'
             }}
           >
-            <span>📦</span> Quản Lý Kho
+            Quản Lý Kho
           </button>
           <button
             onClick={() => setActiveTab('products')}
@@ -807,7 +827,7 @@ function AdminDashboardContent({ products }) {
               display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'
             }}
           >
-            <span>✨</span> Quản Lý Mẫu Sản Phẩm ({allProductsList.length})
+            Quản Lý Mẫu Sản Phẩm ({allProductsList.length})
           </button>
         </div>
 

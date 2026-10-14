@@ -150,10 +150,10 @@ export const products = [
 ];
 
 export const categories = [
-  { id: "brainrot", name: "Meme Brainrot (9k)", emoji: "🤪", color: "cat-purple" },
-  { id: "capybara", name: "Capybara Cute (15k)", emoji: "🍊", color: "cat-yellow" },
-  { id: "thantai", name: "Thần Tài May Mắn (20k)", emoji: "🏮", color: "cat-pink" },
-  { id: "zootopia", name: "Zootopia Vui Nhộn", emoji: "🦊", color: "cat-mint" },
+  { id: "brainrot", name: "Meme Brainrot (9k)", badge: "9k/hộp", color: "cat-purple" },
+  { id: "capybara", name: "Capybara Chill (15k)", badge: "15k/hộp", color: "cat-yellow" },
+  { id: "thantai", name: "Thần Tài May Mắn (20k)", badge: "20k/hộp", color: "cat-pink" },
+  { id: "zootopia", name: "Zootopia Đáng Yêu", badge: "Bộ sưu tập", color: "cat-mint" },
 ];
 
 // Feedback / Unbox reviews cleared for shop to add later

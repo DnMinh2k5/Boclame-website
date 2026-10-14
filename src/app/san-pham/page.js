@@ -94,7 +94,7 @@ function ShopContent() {
                       checked={selectedCategory === c.id}
                       onChange={() => setSelectedCategory(c.id)}
                     />
-                    <span>{c.emoji} {c.name} ({count})</span>
+                    <span>{c.name} ({count})</span>
                   </label>
                 );
               })}
@@ -133,7 +133,7 @@ function ShopContent() {
                 className={`btn btn-sm ${selectedCategory === c.id ? 'btn-primary' : 'btn-outline'}`}
                 style={{ whiteSpace: 'nowrap' }}
               >
-                {c.emoji} {c.name}
+                {c.name}
               </button>
             ))}
           </div>
@@ -163,7 +163,12 @@ function ShopContent() {
 
           {filteredProducts.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 'var(--space-3xl) var(--space-md)', background: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', color: 'var(--text-muted)' }}>
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
               <h3 style={{ fontSize: '20px', marginBottom: '8px' }}>Không tìm thấy túi mù phù hợp</h3>
               <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>Vui lòng thử xóa bớt bộ lọc để tìm thêm sản phẩm.</p>
               <button

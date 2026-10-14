@@ -49,7 +49,7 @@ export default function Home() {
           <div className="hero-inner">
             <div className="hero-content">
               <div className="hero-badge-pill">
-                <span className="badge-sparkle">✨</span>
+                <span className="badge-dot" style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-green)', display: 'inline-block' }}></span>
                 <span>CHUYÊN HỘP MÙ HÀ NỘI • FREESHIP 100%</span>
               </div>
               <h1 className="hero-title">
@@ -60,10 +60,10 @@ export default function Home() {
               </p>
               <div className="hero-ctas">
                 <Link href="/san-pham" className="btn btn-primary btn-lg" id="hero-cta-shop">
-                  <span>🛍️</span> Xem tất cả mẫu từ 9k
+                  Xem tất cả mẫu từ 9k
                 </Link>
                 <Link href="/tra-cuu-don-hang" className="btn btn-secondary btn-lg" id="hero-cta-tracking" style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)' }}>
-                  <span>📦</span> Tra cứu đơn hàng
+                  Tra cứu đơn hàng
                 </Link>
               </div>
               <div className="hero-trust">
@@ -88,7 +88,7 @@ export default function Home() {
                   <span>Bán chạy nhất</span>
                 </div>
                 <div className="hero-card-tag bottom-right">
-                  <span>⚡ Giao nhanh Hà Nội</span>
+                  <span>Giao nhanh Hà Nội</span>
                 </div>
               </div>
             </div>
@@ -101,22 +101,44 @@ export default function Home() {
         <div className="container">
           <div className="trust-grid">
             <div className="trust-item">
-              <div className="trust-icon">🔒</div>
+              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <polyline points="9 11 12 14 22 4"/>
+                </svg>
+              </div>
               <div className="trust-label">100% Nguyên Seal</div>
               <div className="trust-desc">Hộp mới nguyên seal, không bóc trước</div>
             </div>
             <div className="trust-item">
-              <div className="trust-icon">🚚</div>
+              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="1" y="3" width="15" height="13"/>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                  <circle cx="5.5" cy="18.5" r="2.5"/>
+                  <circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+              </div>
               <div className="trust-label">Freeship Hà Nội</div>
               <div className="trust-desc">Miễn phí ship toàn bộ đơn nội thành</div>
             </div>
             <div className="trust-item">
-              <div className="trust-icon">⚡</div>
+              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </div>
               <div className="trust-label">Giao Nhanh 2 - 4H</div>
               <div className="trust-desc">Đóng gói cẩn thận, nhận hàng trong ngày</div>
             </div>
             <div className="trust-item">
-              <div className="trust-icon">🛡️</div>
+              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
               <div className="trust-label">Kiểm Tra Khi Nhận</div>
               <div className="trust-desc">Được xem hàng trước khi thanh toán COD</div>
             </div>
@@ -141,8 +163,10 @@ export default function Home() {
                 href={`/san-pham?category=${cat.id}`}
                 className={`category-card ${cat.color}`}
               >
-                <div className="cat-emoji">{cat.emoji}</div>
                 <div className="cat-name">{cat.name}</div>
+                <div className="cat-sub" style={{ fontSize: '12px', fontWeight: '700', color: 'var(--cta-primary)', marginTop: '4px' }}>
+                  {cat.badge || 'Khám phá ngay →'}
+                </div>
               </Link>
             ))}
           </div>
@@ -172,7 +196,7 @@ export default function Home() {
                   onClick={() => setSelectedCategory(c.id)}
                   className={`btn btn-sm ${selectedCategory === c.id ? 'btn-primary' : 'btn-outline'}`}
                 >
-                  {c.emoji} {c.name}
+                  {c.name}
                 </button>
               ))}
             </div>

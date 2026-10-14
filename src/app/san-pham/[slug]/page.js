@@ -118,7 +118,7 @@ export default function ProductDetailPage({ params }) {
                   alignItems: 'center',
                   gap: '8px'
                 }}>
-                  <span>🔴</span> Tạm Hết Hàng
+                  Tạm Hết Hàng
                 </div>
               )}
             </div>
@@ -147,9 +147,14 @@ export default function ProductDetailPage({ params }) {
 
             {/* Mystery Guarantee Notice */}
             <div style={{ marginTop: 'var(--space-lg)', padding: 'var(--space-md)', background: '#FFFFFF', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '28px' }}>🔒</span>
+              <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(124, 58, 237, 0.08)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                <strong>100% Nguyên Seal:</strong> Hộp mới nguyên seal niêm phong, không bóc trước, giao hỏa tốc freeship Hà Nội.
+                <strong>100% Nguyên Seal:</strong> Hộp mới nguyên seal niêm phong từ xưởng, không bóc trước, giao hỏa tốc freeship Hà Nội.
               </div>
             </div>
           </div>
@@ -166,7 +171,7 @@ export default function ProductDetailPage({ params }) {
               </span>
               {stock <= 0 ? (
                 <span style={{ fontSize: '12px', fontWeight: '800', background: '#DC2626', color: '#FFF', padding: '3px 10px', borderRadius: '4px' }}>
-                  🔴 HẾT HÀNG
+                  HẾT HÀNG
                 </span>
               ) : (
                 product.badges && product.badges.map(b => (
@@ -196,8 +201,14 @@ export default function ProductDetailPage({ params }) {
                 </span>
               )}
             </div>
-            <div className="price-vat-note" style={{ color: 'var(--accent-green)', fontWeight: '700' }}>
-              🚚 Chỉ ship Hà Nội • Freeship 100% mọi đơn hàng
+            <div className="price-vat-note" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-green)', fontWeight: '700' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+              <span>Freeship 100% mọi đơn hàng nội thành Hà Nội</span>
             </div>
 
             {/* Stock Level */}
@@ -205,7 +216,7 @@ export default function ProductDetailPage({ params }) {
               {stock <= 0 ? (
                 <div style={{ background: '#FEF2F2', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid #FCA5A5' }}>
                   <div style={{ color: '#DC2626', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>🔴</span> TẠM HẾT HÀNG TẠI KHO
+                    TẠM HẾT HÀNG TẠI KHO
                   </div>
                   <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#7F1D1D', lineHeight: '1.5' }}>
                     Mẫu này hiện đang tạm hết hàng. Shop đang nhập thêm đợt mới về kho Hà Nội!
@@ -313,7 +324,7 @@ export default function ProductDetailPage({ params }) {
                     fontSize: '16px'
                   }}
                 >
-                  🚫 Tạm Hết Hàng – Đang Chờ Đợt Mới
+                  Tạm Hết Hàng – Đang Chờ Đợt Mới
                 </button>
               ) : (
                 <>
@@ -323,7 +334,7 @@ export default function ProductDetailPage({ params }) {
                     onClick={handleAddToCart}
                     id="btn-add-to-cart"
                   >
-                    <span>🛒</span> Thêm vào giỏ
+                    + Thêm vào giỏ hàng
                   </button>
                   <button
                     type="button"
@@ -331,7 +342,7 @@ export default function ProductDetailPage({ params }) {
                     onClick={handleBuyNow}
                     id="btn-buy-now"
                   >
-                    <span>⚡</span> Mua ngay freeship
+                    Mua ngay (Freeship)
                   </button>
                 </>
               )}
@@ -448,11 +459,11 @@ export default function ProductDetailPage({ params }) {
               <div>
                 <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-md)' }}>Chính sách giao hàng Hà Nội</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '15px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  <p>📍 <strong>Khu vực giao hàng:</strong> Shop hiện tại <strong>chỉ nhận giao hàng trong khu vực nội thành Hà Nội</strong>.</p>
-                  <p>🚚 <strong>Phí vận chuyển:</strong> <strong>HOÀN TOÀN MIỄN PHÍ (FREESHIP 100%)</strong> cho tất cả các đơn hàng.</p>
-                  <p>⏱️ <strong>Thời gian giao:</strong> Giao nhanh trong vòng 2 - 4 tiếng hoặc trong ngày theo yêu cầu.</p>
-                  <p>📦 <strong>Kiểm tra hàng:</strong> Được kiểm tra kiện hàng bên ngoài trước khi thanh toán COD.</p>
-                  <p>🛡️ <strong>Chính sách đổi trả:</strong> Đổi mới nếu hộp bị bể vỡ do vận chuyển.</p>
+                  <p>• <strong>Khu vực giao hàng:</strong> Shop hiện tại <strong>chỉ nhận giao hàng trong khu vực nội thành Hà Nội</strong>.</p>
+                  <p>• <strong>Phí vận chuyển:</strong> <strong>HOÀN TOÀN MIỄN PHÍ (FREESHIP 100%)</strong> cho tất cả các đơn hàng.</p>
+                  <p>• <strong>Thời gian giao:</strong> Giao nhanh trong vòng 2 - 4 tiếng hoặc trong ngày theo yêu cầu.</p>
+                  <p>• <strong>Kiểm tra hàng:</strong> Được kiểm tra kiện hàng bên ngoài trước khi thanh toán COD.</p>
+                  <p>• <strong>Chính sách đổi trả:</strong> Đổi mới nếu hộp bị bể vỡ do vận chuyển.</p>
                 </div>
               </div>
             )}
@@ -481,7 +492,7 @@ export default function ProductDetailPage({ params }) {
             disabled
             style={{ width: '100%', opacity: 0.6, cursor: 'not-allowed', fontWeight: '700' }}
           >
-            🚫 Tạm hết hàng
+            Tạm hết hàng
           </button>
         ) : (
           <>

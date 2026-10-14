@@ -57,7 +57,7 @@ export default function UnboxCornerPage() {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'inline-block', padding: '4px 14px', background: 'rgba(255, 92, 154, 0.1)', color: 'var(--accent-pink)', fontWeight: '700', borderRadius: 'var(--radius-full)', fontSize: '13px', marginBottom: '8px' }}>
-          📸 FEEDBACK TÚI MÙ
+          FEEDBACK KHÁCH HÀNG
         </div>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', marginBottom: '8px' }}>
           Góc Bóc Túi Mù
@@ -71,8 +71,13 @@ export default function UnboxCornerPage() {
           className="btn btn-primary btn-md"
           onClick={() => setShowSubmitModal(true)}
           id="btn-open-submit-unbox"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
         >
-          <span>📸</span> Gửi ảnh bóc túi của bạn
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>Gửi ảnh bóc túi của bạn</span>
         </button>
       </div>
 
@@ -89,13 +94,13 @@ export default function UnboxCornerPage() {
             onClick={() => setFilterTag('secret')}
             className={`btn btn-sm ${filterTag === 'secret' ? 'btn-primary' : 'btn-outline'}`}
           >
-            ✨ Nhân vật hiếm
+            Nhân vật hiếm
           </button>
           <button
             onClick={() => setFilterTag('Đã mua hàng')}
             className={`btn btn-sm ${filterTag === 'Đã mua hàng' ? 'btn-primary' : 'btn-outline'}`}
           >
-            💬 Cảm nhận khách hàng
+            Cảm nhận khách hàng
           </button>
         </div>
       )}
@@ -103,7 +108,13 @@ export default function UnboxCornerPage() {
       {/* Reviews Grid */}
       {filteredReviews.length === 0 ? (
         <div style={{ textAlign: 'center', padding: 'var(--space-3xl) var(--space-md)', background: '#FFFFFF', borderRadius: 'var(--radius-xl)', maxWidth: '540px', margin: '0 auto', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ fontSize: '48px', marginBottom: '12px' }}>🎁</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', color: 'var(--text-muted)' }}>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+          </div>
           <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>Góc feedback đang được cập nhật</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px', lineHeight: '1.6' }}>
             Bọn mình sẽ sớm đăng các ảnh feedback thực tế từ các bạn đã mua túi mù tại Hà Nội. Bạn cũng có thể gửi ảnh bóc túi để xuất hiện tại đây nhé!
@@ -188,7 +199,11 @@ export default function UnboxCornerPage() {
 
             {submittedMessage ? (
               <div style={{ textAlign: 'center', padding: 'var(--space-xl) 0' }}>
-                <div style={{ fontSize: '48px', marginBottom: '8px' }}>🎉</div>
+                <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(43, 196, 168, 0.12)', color: 'var(--accent-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
                 <h3 style={{ fontSize: '22px', color: 'var(--accent-green)', marginBottom: '8px' }}>Gửi thành công!</h3>
                 <p style={{ color: 'var(--text-secondary)' }}>Mã giảm giá <strong>BOCLAME20K</strong> đã được kích hoạt cho đơn hàng tiếp theo của bạn!</p>
               </div>
@@ -233,10 +248,10 @@ export default function UnboxCornerPage() {
                       value={submitForm.tag}
                       onChange={(e) => setSubmitForm({ ...submitForm, tag: e.target.value })}
                     >
-                      <option value="Hình ẩn">Hình ẩn (Secret) 🏆</option>
-                      <option value="Hình hiếm">Hình hiếm (Rare) ✨</option>
-                      <option value="Đã mua hàng">Bản phổ thông (Common) 🌸</option>
-                      <option value="Mua nguyên hộp">Full bộ nguyên hộp 📦</option>
+                      <option value="Hình ẩn">Hình ẩn (Secret)</option>
+                      <option value="Hình hiếm">Hình hiếm (Rare)</option>
+                      <option value="Đã mua hàng">Bản phổ thông (Common)</option>
+                      <option value="Mua nguyên hộp">Full bộ nguyên hộp</option>
                     </select>
                   </div>
 

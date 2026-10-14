@@ -112,17 +112,18 @@ export default function CheckoutPage() {
           border: '1px solid var(--border-light)'
         }}>
           <div style={{
-            width: '72px',
-            height: '72px',
-            background: 'rgba(43, 196, 168, 0.15)',
+            width: '64px',
+            height: '64px',
+            background: 'rgba(43, 196, 168, 0.12)',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '36px',
             margin: '0 auto var(--space-md)'
           }}>
-            🎉
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '28px', color: 'var(--accent-green)', marginBottom: '8px' }}>
             Đặt Hàng Thành Công!
@@ -166,7 +167,7 @@ export default function CheckoutPage() {
               href={`/tra-cuu-don-hang?code=${orderCompleted.orderId}&phone=${orderCompleted.customer.phone}`}
               className="btn btn-primary"
             >
-              🔍 Tra cứu đơn hàng này
+              Tra cứu tiến độ đơn hàng
             </Link>
             <Link href="/san-pham" className="btn btn-outline">
               Tiếp tục mua hàng
@@ -185,7 +186,7 @@ export default function CheckoutPage() {
           Thanh Toán Đơn Hàng
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
-          ⚡ Mua nhanh không cần đăng ký tài khoản • Bảo mật thông tin 100%
+          Đặt hàng nhanh không cần tài khoản • Bảo mật thông tin tuyệt đối
         </p>
       </div>
 
@@ -196,7 +197,7 @@ export default function CheckoutPage() {
           {/* 1. Customer Information */}
           <div className="checkout-section">
             <h2 className="checkout-section-title">
-              <span>👤</span> 1. Thông Tin Nhận Hàng (Guest Checkout)
+              1. Thông Tin Nhận Hàng
             </h2>
 
             <div className="form-row">
@@ -247,10 +248,10 @@ export default function CheckoutPage() {
                   value={formData.province}
                   onChange={handleFormChange}
                 >
-                  <option value="Hà Nội">Hà Nội (Chỉ nhận ship nội thành)</option>
+                  <option value="Hà Nội">Hà Nội (Giao nhanh nội thành)</option>
                 </select>
-                <small style={{ color: 'var(--accent-orange)', fontSize: '12px', marginTop: '4px', display: 'block' }}>
-                  📍 Shop hiện tại chỉ nhận giao hàng tại khu vực Hà Nội.
+                <small style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                  Lưu ý: Shop hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội.
                 </small>
               </div>
               <div className="form-group">
@@ -283,7 +284,7 @@ export default function CheckoutPage() {
           {/* 2. Shipping Methods */}
           <div className="checkout-section">
             <h2 className="checkout-section-title">
-              <span>🚚</span> 2. Phương Thức Vận Chuyển
+              2. Phương Thức Vận Chuyển
             </h2>
 
             <div className="payment-methods">
@@ -296,8 +297,8 @@ export default function CheckoutPage() {
                   readOnly
                 />
                 <div style={{ flex: 1 }}>
-                  <div className="payment-method-name">⚡ Giao hàng Hà Nội (Freeship 100%)</div>
-                  <div className="payment-method-desc">Đóng gói bọc bóng khí cẩn thận, miễn phí ship toàn bộ đơn hàng</div>
+                  <div className="payment-method-name">Giao hàng tiêu chuẩn Hà Nội (Freeship 100%)</div>
+                  <div className="payment-method-desc">Đóng gói bọc bóng khí chống va đập, miễn phí ship toàn bộ đơn hàng</div>
                 </div>
                 <strong style={{ color: 'var(--accent-green)' }}>MIỄN PHÍ (0đ)</strong>
               </label>
@@ -307,7 +308,7 @@ export default function CheckoutPage() {
           {/* 3. Payment Methods */}
           <div className="checkout-section">
             <h2 className="checkout-section-title">
-              <span>💳</span> 3. Hình Thức Thanh Toán
+              3. Hình Thức Thanh Toán
             </h2>
 
             <div className="payment-methods">
@@ -319,52 +320,56 @@ export default function CheckoutPage() {
                   checked={paymentMethod === 'cod'}
                   onChange={() => setPaymentMethod('cod')}
                 />
-                <div style={{ fontSize: '24px' }}>💵</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(43, 196, 168, 0.1)', color: 'var(--accent-green)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <path d="M6 12h.01M18 12h.01" />
+                  </svg>
+                </div>
                 <div>
                   <div className="payment-method-name">Thanh toán khi nhận hàng (COD)</div>
-                  <div className="payment-method-desc">Kiểm tra kiện hàng nguyên vẹn rồi mới trả tiền mặt</div>
+                  <div className="payment-method-desc">Kiểm tra kiện hàng nguyên vẹn trước khi trả tiền cho bưu tá</div>
                 </div>
               </label>
 
-              <label className={`payment-method ${paymentMethod === 'qr' ? 'selected' : ''}`}>
+              <label className={`payment-method ${paymentMethod === 'qr' ? 'selected' : ''}`} style={{ opacity: 0.6 }}>
                 <input
                   type="radio"
                   name="payment"
                   value="qr"
                   disabled
                 />
-                <div style={{ fontSize: '24px' }}>📱</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                  </svg>
+                </div>
                 <div>
                   <div className="payment-method-name">Chuyển khoản QR ngân hàng · Sắp mở</div>
-                  <div className="payment-method-desc">Khả dụng khi shop kết nối tài khoản thanh toán</div>
+                  <div className="payment-method-desc">Khả dụng khi shop hoàn tất kết nối cổng thanh toán tự động</div>
                 </div>
               </label>
 
-              <label className={`payment-method ${paymentMethod === 'momo' ? 'selected' : ''}`}>
+              <label className={`payment-method ${paymentMethod === 'momo' ? 'selected' : ''}`} style={{ opacity: 0.6 }}>
                 <input
                   type="radio"
                   name="payment"
                   value="momo"
                   disabled
                 />
-                <div style={{ fontSize: '24px' }}>💖</div>
-                <div>
-                  <div className="payment-method-name">Ví MoMo · Sắp mở</div>
-                  <div className="payment-method-desc">Khả dụng khi shop kết nối cổng thanh toán</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="M7 15h0M2 9.5h20" />
+                  </svg>
                 </div>
-              </label>
-
-              <label className={`payment-method ${paymentMethod === 'vnpay' ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="vnpay"
-                  disabled
-                />
-                <div style={{ fontSize: '24px' }}>💳</div>
                 <div>
-                  <div className="payment-method-name">Thẻ ATM / VNPAY-QR · Sắp mở</div>
-                  <div className="payment-method-desc">Khả dụng khi shop kết nối cổng thanh toán</div>
+                  <div className="payment-method-name">Ví điện tử MoMo · Sắp mở</div>
+                  <div className="payment-method-desc">Khả dụng khi shop kết nối tài khoản thanh toán</div>
                 </div>
               </label>
             </div>
@@ -377,7 +382,7 @@ export default function CheckoutPage() {
             disabled={isSubmitting || items.length === 0}
             id="btn-submit-order"
           >
-            {isSubmitting ? '⏳ Đang xác nhận đơn hàng...' : `🚀 Đặt hàng ngay • ${formatPrice(finalTotal)}`}
+            {isSubmitting ? 'Đang xác nhận đơn hàng...' : `Xác nhận đặt hàng • ${formatPrice(finalTotal)}`}
           </button>
         </form>
 
@@ -464,8 +469,12 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5', borderTop: '1px solid var(--border-light)', paddingTop: '12px' }}>
-                  🔒 Đơn hàng được bảo mật bởi BÓC LÀ MÊ. Bạn có quyền kiểm tra bao bì niêm phong trước khi thanh toán.
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5', borderTop: '1px solid var(--border-light)', paddingTop: '12px' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: 'var(--accent-green)' }}>
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>Đơn hàng được bảo mật bởi BÓC LÀ MÊ. Bạn có quyền kiểm tra bao bì niêm phong trước khi thanh toán.</span>
                 </div>
               </div>
             )}

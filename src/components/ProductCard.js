@@ -67,22 +67,19 @@ export default function ProductCard({ product }) {
               top: '50%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
-              background: 'rgba(220, 38, 38, 0.92)',
+              background: 'rgba(15, 23, 42, 0.88)',
               color: '#FFFFFF',
-              fontWeight: '800',
-              fontSize: '13px',
-              letterSpacing: '0.5px',
+              fontWeight: '700',
+              fontSize: '12px',
+              letterSpacing: '0.8px',
               padding: '6px 14px',
               borderRadius: 'var(--radius-full)',
               boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
               textTransform: 'uppercase',
               whiteSpace: 'nowrap',
-              pointerEvents: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
+              pointerEvents: 'none'
             }}>
-              <span>🔴</span> Tạm Hết Hàng
+              Tạm hết hàng
             </div>
           )}
         </div>
@@ -113,7 +110,7 @@ export default function ProductCard({ product }) {
         <div className="stock-bar-wrap">
           {stock <= 0 ? (
             <div className="stock-text" style={{ color: '#DC2626', fontWeight: '700' }}>
-              🔴 Tạm hết hàng (0/{totalStock} {product.unit || 'hộp'})
+              Tạm hết hàng (0/{totalStock} {product.unit || 'hộp'})
             </div>
           ) : (
             <div className="stock-text">
@@ -148,7 +145,7 @@ export default function ProductCard({ product }) {
                 fontWeight: '600'
               }}
             >
-              🚫 Tạm Hết Hàng
+              Tạm Hết Hàng
             </button>
           ) : (
             <>
@@ -158,7 +155,7 @@ export default function ProductCard({ product }) {
                 onClick={handleAddToCart}
                 title="Thêm vào giỏ hàng"
               >
-                🛒 Thêm
+                + Giỏ hàng
               </button>
               <button
                 type="button"
@@ -166,7 +163,7 @@ export default function ProductCard({ product }) {
                 onClick={handleBuyNow}
                 title="Mua ngay lập tức"
               >
-                ⚡ Mua ngay
+                Mua ngay
               </button>
             </>
           )}
