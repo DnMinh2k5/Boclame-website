@@ -34,10 +34,16 @@ export async function POST(request) {
 
   const productId = Number(body?.productId);
   const quantity = Number(body?.quantity);
-  const mode = body?.mode === 'set' ? 'set' : 'add';
-  const minimum = mode === 'set' ? 0 : 1;
+  const mode = ['set', 'set_total'].includes(body?.mode) ? body?.mode : 'add';
+  const minimum = mode === 'add' ? 1 : 0;
   if (!Number.isSafeInteger(productId) || !Number.isSafeInteger(quantity) || quantity < minimum || quantity > 1_000_000) {
-    return NextResponse.json({ message: mode === 'set' ? 'Tồn kho cần đặt là số nguyên từ 0 đến 1.000.000.' : 'Số lượng nhập phải là số nguyên từ 1 đến 1.000.000.' }, { status: 400 });
+    return NextResponse.json({
+      message: mode === 'set_total'
+        ? 'Tổng lượng đã nhập phải là số nguyên từ 0 đến 1.000.000.'
+        : mode === 'set'
+          ? 'Tồn kho cần đặt là số nguyên từ 0 đến 1.000.000.'
+          : 'Số lượng nhập phải là số nguyên từ 1 đến 1.000.000.'
+    }, { status: 400 });
   }
 
   try {

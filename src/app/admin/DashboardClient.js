@@ -127,11 +127,13 @@ function AdminDashboardContent({ products }) {
   const handleReceiveStock = async (product) => {
     const quantity = Number(stockInputs[product.id]);
     const mode = stockModes[product.id] || 'add';
-    const minimum = mode === 'set' ? 0 : 1;
+    const minimum = mode === 'add' ? 1 : 0;
     if (String(stockInputs[product.id] ?? '').trim() === '' || !Number.isSafeInteger(quantity) || quantity < minimum || quantity > 1_000_000) {
-      setInventoryMessage(mode === 'set'
-        ? `Nhập tồn kho từ 0 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`
-        : `Nhập số lượng hàng từ 1 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`);
+      setInventoryMessage(mode === 'set_total'
+        ? `Nhập tổng lượng đã nhập từ 0 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`
+        : mode === 'set'
+          ? `Nhập tồn kho từ 0 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`
+          : `Nhập số lượng hàng từ 1 đến 1.000.000 ${product.unit || 'hộp'} cho ${product.code}.`);
       return;
     }
 
@@ -147,9 +149,11 @@ function AdminDashboardContent({ products }) {
       if (!response.ok) throw new Error(result.message || 'Không thể cập nhật kho.');
       await loadInventory();
       setStockInputs((current) => ({ ...current, [product.id]: '' }));
-      setInventoryMessage(mode === 'set'
-        ? `Đã cập nhật tồn kho ${product.shortName || product.name}: ${quantity} ${product.unit || 'hộp'}.`
-        : `Đã nhập thêm ${quantity} ${product.unit || 'hộp'} ${product.shortName || product.name}.`);
+      setInventoryMessage(mode === 'set_total'
+        ? `Đã cập nhật tổng lượng đã nhập ${product.shortName || product.name}: ${quantity} ${product.unit || 'hộp'}.`
+        : mode === 'set'
+          ? `Đã cập nhật tồn kho ${product.shortName || product.name}: ${quantity} ${product.unit || 'hộp'}.`
+          : `Đã nhập thêm ${quantity} ${product.unit || 'hộp'} ${product.shortName || product.name}.`);
     } catch (error) {
       setInventoryMessage(error.message);
     } finally {
@@ -1226,12 +1230,102 @@ function AdminDashboardContent({ products }) {
                       <span style={{ minWidth: 0, color: 'var(--text-secondary)' }}>Đang còn trong kho</span>
                       <strong style={{ flexShrink: 0, fontSize: '24px', color: stock <= 10 ? '#D97706' : '#087443' }}>{stock} <small style={{ fontSize: '13px' }}>{product.unit || 'hộp'}</small></strong>
                     </div>
-                    <small style={{ color: 'var(--text-muted)' }}>Tổng lượng đã nhập: {totalStock} {product.unit || 'hộp'}</small>
-                    <form onSubmit={(event) => { event.preventDefault(); handleReceiveStock(product); }} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-primary)', padding: '6px 10px', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        Tổng lượng đã nhập: <strong style={{ color: 'var(--text-primary)' }}>{totalStock}</strong> {product.unit || 'hộp'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStockModes((cur) => ({ ...cur, [product.id]: 'set_total' }));
+                          setStockInputs((cur) => ({ ...cur, [product.id]: totalStock }));
+                        }}
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--cta-primary)',
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontWeight: '600',
+                          textDecoration: 'underline'
+                        }}
+                      >
+                        Sửa
+                      </button>
+                    </div>
+
+                    <form onSubmit={(event) => { event.preventDefault(); handleReceiveStock(product); }} style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '8px' }}>
                       <label htmlFor={`receive-${product.id}`} className="visually-hidden">Số lượng tồn kho {product.shortName}</label>
-                      <input id={`receive-${product.id}`} type="number" min={stockModes[product.id] === 'set' ? '0' : '1'} step="1" inputMode="numeric" placeholder={stockModes[product.id] === 'set' ? 'Tồn kho thực tế' : 'Số lượng nhập thêm'} value={stockInputs[product.id] ?? ''} onChange={(event) => setStockInputs((current) => ({ ...current, [product.id]: event.target.value }))} style={{ gridColumn: '1 / -1', minWidth: 0, padding: '10px 12px', border: '1px solid var(--border-medium)', borderRadius: '8px' }} />
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setStockModes((current) => ({ ...current, [product.id]: current[product.id] === 'set' ? 'add' : 'set' }))} disabled={savingProductId === product.id}>{stockModes[product.id] === 'set' ? 'Nhập thêm' : 'Chỉnh tồn'}</button>
-                      <button type="submit" className="btn btn-primary btn-sm" disabled={savingProductId === product.id}>{savingProductId === product.id ? 'Đang lưu…' : stockModes[product.id] === 'set' ? 'Lưu tồn' : '＋ Nhập'}</button>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${(!stockModes[product.id] || stockModes[product.id] === 'add') ? 'btn-primary' : 'btn-outline'}`}
+                          onClick={() => setStockModes((cur) => ({ ...cur, [product.id]: 'add' }))}
+                          style={{ fontSize: '11px', padding: '6px 4px', whiteSpace: 'nowrap', justifyContent: 'center' }}
+                          disabled={savingProductId === product.id}
+                        >
+                          + Nhập thêm
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${stockModes[product.id] === 'set' ? 'btn-primary' : 'btn-outline'}`}
+                          onClick={() => {
+                            setStockModes((cur) => ({ ...cur, [product.id]: 'set' }));
+                            setStockInputs((cur) => ({ ...cur, [product.id]: stock }));
+                          }}
+                          style={{ fontSize: '11px', padding: '6px 4px', whiteSpace: 'nowrap', justifyContent: 'center' }}
+                          disabled={savingProductId === product.id}
+                        >
+                          Chỉnh tồn
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${stockModes[product.id] === 'set_total' ? 'btn-primary' : 'btn-outline'}`}
+                          onClick={() => {
+                            setStockModes((cur) => ({ ...cur, [product.id]: 'set_total' }));
+                            setStockInputs((cur) => ({ ...cur, [product.id]: totalStock }));
+                          }}
+                          style={{ fontSize: '11px', padding: '6px 4px', whiteSpace: 'nowrap', justifyContent: 'center' }}
+                          disabled={savingProductId === product.id}
+                        >
+                          Sửa tổng nhập
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input
+                          id={`receive-${product.id}`}
+                          type="number"
+                          min={stockModes[product.id] === 'add' ? '1' : '0'}
+                          step="1"
+                          inputMode="numeric"
+                          placeholder={
+                            stockModes[product.id] === 'set_total'
+                              ? 'Tổng số hộp đã nhập'
+                              : stockModes[product.id] === 'set'
+                                ? 'Tồn kho thực tế'
+                                : 'Số lượng nhập thêm'
+                          }
+                          value={stockInputs[product.id] ?? ''}
+                          onChange={(event) => setStockInputs((current) => ({ ...current, [product.id]: event.target.value }))}
+                          style={{ flex: 1, minWidth: 0, padding: '10px 12px', border: '1px solid var(--border-medium)', borderRadius: '8px', fontSize: '14px' }}
+                        />
+                        <button
+                          type="submit"
+                          className="btn btn-primary btn-sm"
+                          disabled={savingProductId === product.id}
+                          style={{ whiteSpace: 'nowrap', padding: '0 16px' }}
+                        >
+                          {savingProductId === product.id
+                            ? 'Đang lưu…'
+                            : stockModes[product.id] === 'set_total'
+                              ? 'Lưu tổng'
+                              : stockModes[product.id] === 'set'
+                                ? 'Lưu tồn'
+                                : '+ Nhập'}
+                        </button>
+                      </div>
                     </form>
                   </article>
                 );

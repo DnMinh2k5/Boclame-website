@@ -230,7 +230,9 @@ export function updateLocalStock(productId, quantity, mode = 'add') {
   };
 
   const q = Number(quantity);
-  if (mode === 'set') {
+  if (mode === 'set_total') {
+    item.totalStock = q;
+  } else if (mode === 'set') {
     item.stock = q;
     item.totalStock = Math.max(item.totalStock, q);
   } else {
@@ -240,7 +242,7 @@ export function updateLocalStock(productId, quantity, mode = 'add') {
 
   item.movements = item.movements || [];
   item.movements.unshift({
-    type: mode === 'set' ? 'adjustment' : 'inbound',
+    type: mode === 'set_total' ? 'adjustment_total' : mode === 'set' ? 'adjustment' : 'inbound',
     quantity: q,
     createdAt: new Date().toISOString(),
   });

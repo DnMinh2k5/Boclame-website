@@ -83,19 +83,19 @@ DECLARE
   v_row blm_inventory%ROWTYPE;
   v_type TEXT;
 BEGIN
-  IF p_mode NOT IN ('add', 'set') OR p_quantity < 0 OR (p_mode = 'add' AND p_quantity = 0) OR p_quantity > 1000000 THEN
+  IF p_mode NOT IN ('add', 'set', 'set_total') OR p_quantity < 0 OR (p_mode = 'add' AND p_quantity = 0) OR p_quantity > 1000000 THEN
     RAISE EXCEPTION 'INVALID_STOCK_INPUT';
   END IF;
 
   UPDATE blm_inventory
-    SET stock = CASE WHEN p_mode = 'set' THEN p_quantity ELSE stock + p_quantity END,
-        total_stock = CASE WHEN p_mode = 'set' THEN GREATEST(total_stock, p_quantity) ELSE total_stock + p_quantity END,
+    SET stock = CASE WHEN p_mode = 'set' THEN p_quantity ELSE stock + CASE WHEN p_mode = 'add' THEN p_quantity ELSE 0 END END,
+        total_stock = CASE WHEN p_mode = 'set_total' THEN p_quantity WHEN p_mode = 'set' THEN GREATEST(total_stock, p_quantity) ELSE total_stock + p_quantity END,
         updated_at = NOW()
     WHERE product_id = p_product_id
     RETURNING * INTO v_row;
   IF NOT FOUND THEN RETURN jsonb_build_object('error', 'Không tìm thấy sản phẩm trong kho.'); END IF;
 
-  v_type := CASE WHEN p_mode = 'set' THEN 'adjustment' ELSE 'inbound' END;
+  v_type := CASE WHEN p_mode = 'set_total' THEN 'adjustment_total' WHEN p_mode = 'set' THEN 'adjustment' ELSE 'inbound' END;
   INSERT INTO blm_inventory_movements (product_id, movement_type, quantity)
     VALUES (p_product_id, v_type, p_quantity);
   RETURN jsonb_build_object('productId', v_row.product_id, 'stock', v_row.stock, 'totalStock', v_row.total_stock);

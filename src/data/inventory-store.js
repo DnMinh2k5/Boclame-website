@@ -64,10 +64,24 @@ export async function receiveStock(productId, quantity, mode = 'add') {
   try {
     const sql = getDatabase();
     await ensureInventoryRows(sql);
+    if (mode === 'set_total') {
+      const [updated] = await sql`
+        UPDATE blm_inventory
+        SET total_stock = ${quantity}, updated_at = NOW()
+        WHERE product_id = ${productId}
+        RETURNING product_id AS "productId", stock, total_stock AS "totalStock"
+      `;
+      if (!updated) return { error: 'Không tìm thấy sản phẩm trong kho.' };
+      await sql`
+        INSERT INTO blm_inventory_movements (product_id, movement_type, quantity)
+        VALUES (${productId}, 'adjustment_total', ${quantity})
+      `;
+      return updated;
+    }
     const [result] = await sql`SELECT blm_receive_stock(${productId}, ${quantity}, ${mode}) AS result`;
     return result.result;
   } catch (error) {
-    console.warn('Neon DB unavailable, falling back to local stock update:', error.message);
+    console.warn('Database error, falling back to local stock update:', error.message);
     return updateLocalStock(productId, quantity, mode);
   }
 }
