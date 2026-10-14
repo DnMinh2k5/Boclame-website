@@ -1,55 +1,162 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { unboxReviews } from '@/data/products';
+import { products as defaultProducts, unboxReviews as initialReviews } from '@/data/products';
 
 export default function UnboxCornerPage() {
   const [filterTag, setFilterTag] = useState('all');
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState(false);
+  const [allProducts, setAllProducts] = useState(defaultProducts);
 
   // Form states
   const [submitForm, setSubmitForm] = useState({
     name: '',
-    collection: 'Mèo Mây – Mùa Hè',
+    collection: defaultProducts[0]?.collection || defaultProducts[0]?.name || 'Bộ sưu tập Capybara Chill',
+    figureName: '',
     stars: 5,
-    tag: 'Hình ẩn',
+    image: '',
     review: '',
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState('');
+  const fileInputRef = useRef(null);
 
-  const [reviewsList, setReviewsList] = useState(unboxReviews);
+  const [reviewsList, setReviewsList] = useState(initialReviews);
+
+  // Fetch dynamic products from API if any were added by admin
+  useEffect(() => {
+    fetch('/api/products')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAllProducts(data);
+          setSubmitForm(prev => ({
+            ...prev,
+            collection: prev.collection || data[0]?.collection || data[0]?.name,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load reviews from localStorage on client
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('blm_unbox_reviews');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReviewsList(parsed);
+        }
+      }
+    } catch {
+      // Ignore localStorage error
+    }
+  }, []);
+
+  const handleImageFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Show immediate local preview via FileReader
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImagePreview(event.target.result);
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to server
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setSubmitForm(prev => ({ ...prev, image: data.url }));
+      } else {
+        // Fallback to data URL preview if upload had serverless filesystem restrictions
+        setSubmitForm(prev => ({ ...prev, image: reader.result || '' }));
+      }
+    } catch {
+      // Keep local preview data URL as fallback
+      setSubmitForm(prev => ({ ...prev, image: reader.result || '' }));
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImagePreview('');
+    setSubmitForm(prev => ({ ...prev, image: '' }));
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const filteredReviews = filterTag === 'all'
     ? reviewsList
-    : filterTag === 'secret'
-      ? reviewsList.filter(r => r.tag === 'Hình ẩn' || r.tag === 'Hình hiếm')
-      : reviewsList.filter(r => r.tag === filterTag);
+    : reviewsList.filter(r => r.collection === filterTag || r.figureName === filterTag || r.tag === filterTag);
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (!submitForm.name || !submitForm.review) {
-      alert('Vui lòng điền tên và cảm nhận bóc túi của bạn.');
+    if (!submitForm.name.trim()) {
+      alert('Vui lòng nhập họ tên hoặc biệt danh của bạn.');
+      return;
+    }
+    if (!submitForm.figureName.trim()) {
+      alert('Vui lòng nhập tên mô hình / nhân vật bạn đã bóc trúng.');
+      return;
+    }
+    const finalImg = submitForm.image || imagePreview;
+    if (!finalImg) {
+      alert('Vui lòng tải lên ảnh chụp mô hình túi mù bạn vừa bóc.');
+      return;
+    }
+    if (!submitForm.review.trim()) {
+      alert('Vui lòng chia sẻ cảm xúc của bạn khi xé túi mù.');
       return;
     }
 
     const newRev = {
       id: Date.now(),
-      user: submitForm.name,
-      stars: parseInt(submitForm.stars),
-      text: submitForm.review,
-      image: '/images/product-capybara-display.jpg',
-      tag: submitForm.tag,
+      user: submitForm.name.trim(),
+      collection: submitForm.collection,
+      figureName: submitForm.figureName.trim(),
+      stars: parseInt(submitForm.stars) || 5,
+      text: submitForm.review.trim(),
+      image: finalImg,
+      tag: submitForm.figureName.trim(),
       verified: true,
+      createdAt: new Date().toISOString(),
     };
 
-    setReviewsList([newRev, ...reviewsList]);
+    const updated = [newRev, ...reviewsList];
+    setReviewsList(updated);
+    try {
+      localStorage.setItem('blm_unbox_reviews', JSON.stringify(updated));
+    } catch {
+      // Ignore localStorage error
+    }
+
     setSubmittedMessage(true);
     setTimeout(() => {
       setSubmittedMessage(false);
       setShowSubmitModal(false);
-    }, 2000);
+      setSubmitForm({
+        name: '',
+        collection: allProducts[0]?.collection || allProducts[0]?.name || 'Bộ sưu tập Capybara Chill',
+        figureName: '',
+        stars: 5,
+        image: '',
+        review: '',
+      });
+      setImagePreview('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }, 2200);
   };
 
   return (
@@ -90,18 +197,20 @@ export default function UnboxCornerPage() {
           >
             Tất cả ({reviewsList.length})
           </button>
-          <button
-            onClick={() => setFilterTag('secret')}
-            className={`btn btn-sm ${filterTag === 'secret' ? 'btn-primary' : 'btn-outline'}`}
-          >
-            Nhân vật hiếm
-          </button>
-          <button
-            onClick={() => setFilterTag('Đã mua hàng')}
-            className={`btn btn-sm ${filterTag === 'Đã mua hàng' ? 'btn-primary' : 'btn-outline'}`}
-          >
-            Cảm nhận khách hàng
-          </button>
+          {allProducts.map((p) => {
+            const collName = p.collection || p.name;
+            const count = reviewsList.filter(r => r.collection === collName).length;
+            if (count === 0) return null;
+            return (
+              <button
+                key={p.id}
+                onClick={() => setFilterTag(collName)}
+                className={`btn btn-sm ${filterTag === collName ? 'btn-primary' : 'btn-outline'}`}
+              >
+                {p.shortName || p.name} ({count})
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -115,45 +224,52 @@ export default function UnboxCornerPage() {
               <polyline points="21 15 16 10 5 21" />
             </svg>
           </div>
-          <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>Góc feedback đang được cập nhật</h3>
+          <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>Chưa có bài khoe túi mù nào</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px', lineHeight: '1.6' }}>
-            Bọn mình sẽ sớm đăng các ảnh feedback thực tế từ các bạn đã mua túi mù tại Hà Nội. Bạn cũng có thể gửi ảnh bóc túi để xuất hiện tại đây nhé!
+            Bạn vừa bóc được mô hình xinh? Hãy là người đầu tiên khoe ảnh bóc túi để nhận ngay mã ưu đãi 20.000đ từ shop nhé!
           </p>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-primary btn-sm"
             onClick={() => setShowSubmitModal(true)}
           >
-            Gửi ảnh & cảm nhận
+            Gửi ảnh & cảm nhận đầu tiên
           </button>
         </div>
       ) : (
         <div className="unbox-grid">
           {filteredReviews.map((rev) => (
-            <div key={rev.id} className="unbox-card" style={{ boxShadow: 'var(--shadow-sm)' }}>
-              <div className="unbox-image">
-                <Image
+            <div key={rev.id} className="unbox-card" style={{ boxShadow: 'var(--shadow-sm)', overflow: 'hidden', borderRadius: 'var(--radius-lg)' }}>
+              <div className="unbox-image" style={{ position: 'relative', height: '240px', background: '#F8F9FC' }}>
+                <img
                   src={rev.image}
                   alt={`Ảnh bóc túi của ${rev.user}`}
-                  width={360}
-                  height={360}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
-              <div className="unbox-info">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong className="unbox-user">{rev.user}</strong>
+              <div className="unbox-info" style={{ padding: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <strong className="unbox-user" style={{ fontSize: '16px' }}>{rev.user}</strong>
                   {rev.verified && (
                     <span style={{ fontSize: '12px', color: 'var(--accent-green)', fontWeight: '600' }}>
                       ✓ Đã mua tại shop
                     </span>
                   )}
                 </div>
-                <div className="unbox-stars">{'★'.repeat(rev.stars)}</div>
-                <p className="unbox-desc">"{rev.text}"</p>
-                <span className="unbox-tag">
-                  {rev.tag}
-                </span>
+                {rev.collection && (
+                  <div style={{ fontSize: '12px', color: 'var(--cta-primary)', fontWeight: '600', marginBottom: '4px' }}>
+                    {rev.collection}
+                  </div>
+                )}
+                {rev.figureName && (
+                  <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '6px' }}>
+                    Bóc trúng: <span style={{ color: 'var(--accent-pink)' }}>{rev.figureName}</span>
+                  </div>
+                )}
+                <div className="unbox-stars" style={{ color: '#F59E0B', fontSize: '14px', marginBottom: '8px' }}>
+                  {'★'.repeat(rev.stars || 5)}
+                </div>
+                <p className="unbox-desc" style={{ fontStyle: 'italic', color: 'var(--text-secondary)' }}>"{rev.text}"</p>
               </div>
             </div>
           ))}
@@ -168,7 +284,7 @@ export default function UnboxCornerPage() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'rgba(30,27,46,0.7)',
+          background: 'rgba(15,23,42,0.7)',
           zIndex: 500,
           display: 'flex',
           alignItems: 'center',
@@ -180,8 +296,11 @@ export default function UnboxCornerPage() {
             borderRadius: 'var(--radius-xl)',
             padding: 'var(--space-2xl)',
             width: '100%',
-            maxWidth: '520px',
+            maxWidth: '540px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
             position: 'relative',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
           }}>
             <button
               onClick={() => setShowSubmitModal(false)}
@@ -192,7 +311,9 @@ export default function UnboxCornerPage() {
                 fontSize: '22px',
                 color: 'var(--text-muted)',
                 cursor: 'pointer',
+                lineHeight: 1,
               }}
+              aria-label="Đóng"
             >
               ✕
             </button>
@@ -204,8 +325,8 @@ export default function UnboxCornerPage() {
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <h3 style={{ fontSize: '22px', color: 'var(--accent-green)', marginBottom: '8px' }}>Gửi thành công!</h3>
-                <p style={{ color: 'var(--text-secondary)' }}>Mã giảm giá <strong>BOCLAME20K</strong> đã được kích hoạt cho đơn hàng tiếp theo của bạn!</p>
+                <h3 style={{ fontSize: '22px', color: 'var(--accent-green)', marginBottom: '8px' }}>Gửi ảnh thành công!</h3>
+                <p style={{ color: 'var(--text-secondary)' }}>Khoảnh khắc bóc túi của bạn đã xuất hiện trên trang! Mã giảm giá <strong>BOCLAME20K</strong> đã sẵn sàng cho đơn tiếp theo.</p>
               </div>
             ) : (
               <div>
@@ -213,64 +334,184 @@ export default function UnboxCornerPage() {
                   Khoe Khoảnh Khắc Bóc Túi
                 </h2>
                 <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: 'var(--space-lg)' }}>
-                  Chia sẻ cảm xúc để nhận ngay mã giảm giá 20.000đ từ BÓC LÀ MÊ!
+                  Chia sẻ cảm xúc mở seal để nhận ngay mã giảm giá 20.000đ từ BÓC LÀ MÊ!
                 </p>
 
                 <form onSubmit={handleFormSubmit}>
-                  <div className="form-group">
-                    <label>Tên hoặc biệt danh của bạn *</label>
+                  {/* Field 1: Họ tên */}
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Tên hoặc biệt danh của bạn *
+                    </label>
                     <input
                       type="text"
-                      placeholder="Ví dụ: Bé Mèo Cute"
+                      placeholder="Ví dụ: Bé Mèo Cute, Hằng Nga..."
                       value={submitForm.name}
                       onChange={(e) => setSubmitForm({ ...submitForm, name: e.target.value })}
                       required
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '14px' }}
                     />
                   </div>
 
-                  <div className="form-group">
-                    <label>Bộ sưu tập bạn đã bóc</label>
+                  {/* Field 2: Bộ sưu tập từ danh sách sản phẩm */}
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Bộ sưu tập bạn đã bóc *
+                    </label>
                     <select
                       value={submitForm.collection}
                       onChange={(e) => setSubmitForm({ ...submitForm, collection: e.target.value })}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '14px', background: '#FFF' }}
                     >
-                      <option value="Mèo Mây – Mùa Hè">Mèo Mây – Mùa Hè</option>
-                      <option value="Khủng Long – Kỷ Jura">Khủng Long – Kỷ Jura</option>
-                      <option value="Thỏ Buồn – Giấc Mơ Hoa">Thỏ Buồn – Giấc Mơ Hoa</option>
-                      <option value="Kỳ Lân – Phép Thuật">Kỳ Lân – Phép Thuật</option>
-                      <option value="Gấu Mật Ong – Picnic">Gấu Mật Ong – Picnic</option>
+                      {allProducts.map((p) => (
+                        <option key={p.id} value={p.collection || p.name}>
+                          {p.name} ({p.code})
+                        </option>
+                      ))}
                     </select>
                   </div>
 
-                  <div className="form-group">
-                    <label>Loại hình bạn bóc trúng</label>
-                    <select
-                      value={submitForm.tag}
-                      onChange={(e) => setSubmitForm({ ...submitForm, tag: e.target.value })}
-                    >
-                      <option value="Hình ẩn">Hình ẩn (Secret)</option>
-                      <option value="Hình hiếm">Hình hiếm (Rare)</option>
-                      <option value="Đã mua hàng">Bản phổ thông (Common)</option>
-                      <option value="Mua nguyên hộp">Full bộ nguyên hộp</option>
-                    </select>
+                  {/* Field 3: Mô hình bóc được (người dùng tự điền chữ vào) */}
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Tên mô hình / nhân vật bạn bóc được *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ví dụ: Capybara tắm bồn, Thần Tài ôm thỏi vàng, Skibidi..."
+                      value={submitForm.figureName}
+                      onChange={(e) => setSubmitForm({ ...submitForm, figureName: e.target.value })}
+                      required
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '14px' }}
+                    />
                   </div>
 
-                  <div className="form-group">
-                    <label>Cảm xúc khi xé túi mù *</label>
+                  {/* Field 4: Tải ảnh chụp mô hình thực tế */}
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Hình ảnh chụp mô hình bạn vừa bóc *
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={fileInputRef}
+                      onChange={handleImageFileChange}
+                      style={{ display: 'none' }}
+                    />
+                    {imagePreview ? (
+                      <div style={{ position: 'relative', width: '100%', height: '180px', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--border-medium)', background: '#F8F9FC' }}>
+                        <img
+                          src={imagePreview}
+                          alt="Xem trước ảnh bóc túi"
+                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '8px', right: '8px', display: 'flex', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="btn btn-secondary btn-xs"
+                            style={{ background: 'rgba(255,255,255,0.95)', boxShadow: '0 2px 4px rgba(0,0,0,0.15)', fontSize: '12px', padding: '4px 10px' }}
+                            disabled={uploadingImage}
+                          >
+                            {uploadingImage ? 'Đang tải…' : 'Đổi ảnh khác'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRemoveImage}
+                            className="btn btn-outline btn-xs"
+                            style={{ background: 'rgba(255,255,255,0.95)', color: '#DC2626', borderColor: '#DC2626', fontSize: '12px', padding: '4px 10px' }}
+                            disabled={uploadingImage}
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        style={{
+                          border: '2px dashed var(--border-medium)',
+                          borderRadius: '10px',
+                          padding: '24px 16px',
+                          textAlign: 'center',
+                          cursor: 'pointer',
+                          background: 'var(--bg-primary)',
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <div style={{ color: 'var(--cta-primary)', marginBottom: '8px' }}>
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto' }}>
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                        </div>
+                        <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '2px' }}>
+                          Bấm để tải ảnh từ điện thoại / máy tính
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                          Hỗ trợ chụp trực tiếp hoặc tải ảnh JPG, PNG, WEBP
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Field 5: Số sao */}
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Mức độ hài lòng ({submitForm.stars} sao)
+                    </label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setSubmitForm({ ...submitForm, stars: star })}
+                          style={{
+                            fontSize: '26px',
+                            color: star <= submitForm.stars ? '#F59E0B' : '#CBD5E1',
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: '0 4px',
+                            lineHeight: 1,
+                          }}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Field 6: Cảm nhận */}
+                  <div className="form-group" style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', fontWeight: '600', fontSize: '13px', marginBottom: '6px' }}>
+                      Cảm xúc khi xé túi mù *
+                    </label>
                     <textarea
                       rows="3"
-                      placeholder="Kể về cảm giác hồi hộp của bạn, mô hình đẹp ra sao..."
+                      placeholder="Kể về cảm giác hồi hộp của bạn, mô hình đẹp ra sao, độ nét chi tiết..."
                       value={submitForm.review}
                       onChange={(e) => setSubmitForm({ ...submitForm, review: e.target.value })}
                       required
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '14px' }}
                     />
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px', marginTop: 'var(--space-lg)' }}>
-                    <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                      Đăng khoảnh khắc & Nhận quà
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      disabled={uploadingImage}
+                    >
+                      {uploadingImage ? 'Đang tải ảnh lên…' : 'Đăng ảnh & Nhận mã 20k'}
                     </button>
-                    <button type="button" className="btn btn-outline" onClick={() => setShowSubmitModal(false)}>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => setShowSubmitModal(false)}
+                      disabled={uploadingImage}
+                    >
                       Hủy
                     </button>
                   </div>
