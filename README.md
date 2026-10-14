@@ -129,23 +129,10 @@ Thêm các biến môi trường sau vào file `.env.local` (khi chạy local) h
 
 | Tên biến | Bắt buộc | Mô tả | Ví dụ |
 | :--- | :---: | :--- | :--- |
-| `DATABASE_URL` | Có | Chuỗi kết nối Supabase Postgres Transaction Pooler | `postgresql://postgres.[id]:[pass]@...pooler.supabase.com:6543/postgres` |
-| `ADMIN_USERNAME` | Tùy chọn | Tài khoản đăng nhập quản trị (Mặc định: `admin`) | `admin` |
-| `ADMIN_PASSWORD` | Tùy chọn | Mật khẩu quản trị (Mặc định: `boclame@2024`) | `boclame@2024` |
-| `ADMIN_SESSION_SECRET`| Tùy chọn | Chuỗi bí mật ký cookie phiên làm việc | `any-random-32-character-secret` |
-
----
-
-## 📊 Bảng Định Mức Giá Vốn & Lợi Nhuận Chuẩn
-
-| Mã SP | Tên Sản Phẩm | Giá nhập 1 set | Giá nhập / hộp | Chi phí / đơn | Giá vốn / hộp | Giá bán đề xuất | CHỐT GIÁ BÁN | Lãi / hộp | % Lãi |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SP03** | Túi mù Meme Brainrot | 108.000 đ | 4.500 đ | 300 đ | 4.800 đ | 8.000 đ | **9.000 đ** | **+4.200 đ** | **47%** |
-| **SP01** | Hộp mù Capybara Điệu Đà | 150.000 đ | 6.250 đ | 300 đ | 6.550 đ | 11.000 đ | **15.000 đ** | **+8.450 đ** | **56%** |
-| **SP04** | Hộp mù Thần Tài Bé Bự | 198.000 đ | 8.250 đ | 300 đ | 8.550 đ | 15.000 đ | **20.000 đ** | **+11.450 đ** | **57%** |
-| **SP02** | Hộp mù Zootopia | 150.000 đ | 6.250 đ | 300 đ | 6.550 đ | 11.000 đ | **15.000 đ** | **+8.450 đ** | **56%** |
-
-*(Admin có thể tùy chỉnh trực tiếp các giá trị này bất kỳ lúc nào trên Dashboard Quản trị).*
+| `DATABASE_URL` | Có | Chuỗi kết nối Supabase Postgres Transaction Pooler 
+| `ADMIN_USERNAME` | Tùy chọn | Tài khoản đăng nhập quản trị 
+| `ADMIN_PASSWORD` | Tùy chọn | Mật khẩu quản trị 
+| `ADMIN_SESSION_SECRET`| Tùy chọn | Chuỗi bí mật ký cookie phiên làm việc 
 
 ---
 
