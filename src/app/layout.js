@@ -48,10 +48,6 @@ export default function RootLayout({ children }) {
             <CartProvider>
               <div className="site-wrapper">
                 <Header />
-                <aside className="trial-notice" role="status" aria-label="Thông báo bản thử nghiệm">
-                  <span className="trial-notice-badge">BẢN THỬ NGHIỆM</span>
-                  <span>Đơn đặt hàng hiện chỉ dùng để kiểm tra, shop chưa tiếp nhận hoặc giao đơn thật. Vui lòng không nhập thông tin cá nhân thật.</span>
-                </aside>
                 <main id="main-content">
                   {children}
                 </main>
