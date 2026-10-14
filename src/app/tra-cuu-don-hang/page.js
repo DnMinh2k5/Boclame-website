@@ -3,7 +3,6 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { getStoredOrders } from '@/data/orders';
 import { formatPrice } from '@/data/products';
 
 function TrackingContent() {
@@ -16,8 +15,9 @@ function TrackingContent() {
   const [trackingResult, setTrackingResult] = useState(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [lookupMessage, setLookupMessage] = useState('');
 
-  const handleTrack = (codeToUse, phoneToUse) => {
+  const handleTrack = async (codeToUse, phoneToUse) => {
     const c = (codeToUse || orderCode).trim().toUpperCase();
     const p = (phoneToUse || phone).trim();
 
@@ -28,48 +28,42 @@ function TrackingContent() {
 
     setLoading(true);
     setSearched(true);
-
-    setTimeout(() => {
-      const orders = getStoredOrders();
-      const matched = orders.find(o =>
-        o.orderId.toUpperCase() === c &&
-        (o.customer?.phone?.replace(/\D/g, '') === p.replace(/\D/g, '') || !p)
-      );
-
-      if (matched) {
-        const statusMap = {
-          pending: 'Chờ tiếp nhận đơn ⏳',
-          processing: 'Đang đóng gói chống sốc 📦',
-          delivering: 'Đang vận chuyển hỏa tốc 🛵',
-          completed: 'Đã giao hàng thành công 🎉',
-          cancelled: 'Đơn đã hủy ❌'
-        };
-
-        setTrackingResult({
-          orderCode: matched.orderId,
-          phone: matched.customer.phone,
-          customerName: matched.customer.fullName,
-          status: statusMap[matched.status] || 'Đang xử lý đơn',
-          carrier: matched.status === 'delivering' || matched.status === 'completed' ? 'Đang cập nhật' : 'Chưa bàn giao',
-          shipper: 'Thông tin vận chuyển sẽ cập nhật sau khi shop bàn giao đơn',
-          estimatedDelivery: matched.status === 'completed' ? 'Đã nhận hàng' : 'Chưa có ngày dự kiến',
-          items: matched.items.map(i => ({
-            name: i.name,
-            qty: i.quantity || 1,
-            price: formatPrice(i.price || 19000),
-          })),
-          timeline: [
-            { time: matched.createdAt, title: 'Đơn hàng được khởi tạo', desc: 'Đã lưu thông tin người nhận và chuẩn bị bốc hộp niêm phong', done: true },
-            { time: 'Tiếp theo', title: 'Kiểm tra & bọc chống sốc 3 lớp', desc: 'Shop đang chuẩn bị đơn hàng', done: matched.status !== 'pending' },
-            { time: 'Sau khi bàn giao', title: 'Đơn vị vận chuyển tiếp nhận', desc: 'Thông tin giao hàng sẽ xuất hiện khi đơn được bàn giao', done: matched.status === 'delivering' || matched.status === 'completed' },
-            { time: 'Giao hàng', title: 'Phát tới tay người nhận', desc: 'Kiểm tra hộp carton và nhận hàng', done: matched.status === 'completed' },
-          ]
-        });
-      } else {
-        setTrackingResult(null);
-      }
+    setLookupMessage('');
+    setTrackingResult(null);
+    try {
+      const response = await fetch(`/api/orders/track?code=${encodeURIComponent(c)}&phone=${encodeURIComponent(p)}`, { cache: 'no-store' });
+      const matched = await response.json();
+      if (!response.ok) throw new Error(matched.message || 'Không thể tra cứu đơn hàng.');
+      const statusMap = {
+        pending: 'Chờ tiếp nhận đơn ⏳',
+        processing: 'Đang đóng gói chống sốc 📦',
+        delivering: 'Đang vận chuyển 🛵',
+        completed: 'Đã giao hàng thành công 🎉',
+        cancelled: 'Đơn đã hủy ❌',
+      };
+      setTrackingResult({
+        orderCode: matched.orderId,
+        status: statusMap[matched.status] || 'Đang xử lý đơn',
+        carrier: ['delivering', 'completed'].includes(matched.status) ? 'Đang cập nhật' : 'Chưa bàn giao',
+        shipper: 'Thông tin vận chuyển sẽ cập nhật sau khi shop bàn giao đơn',
+        estimatedDelivery: matched.status === 'completed' ? 'Đã nhận hàng' : 'Chưa có ngày dự kiến',
+        items: (matched.items || []).map((item) => ({
+          name: item.name,
+          qty: item.quantity || 1,
+          price: formatPrice(item.price || 0),
+        })),
+        timeline: [
+          { time: new Date(matched.createdAt).toLocaleString('vi-VN'), title: 'Đơn hàng được tiếp nhận', desc: 'Shop đã nhận được đơn hàng của bạn.', done: true },
+          { time: 'Tiếp theo', title: 'Đang chuẩn bị đơn hàng', desc: 'Shop đang kiểm tra và đóng gói sản phẩm.', done: ['processing', 'delivering', 'completed'].includes(matched.status) },
+          { time: 'Sau khi bàn giao', title: 'Đơn vị vận chuyển tiếp nhận', desc: 'Thông tin vận chuyển sẽ cập nhật khi shop bàn giao đơn.', done: ['delivering', 'completed'].includes(matched.status) },
+          { time: 'Giao hàng', title: 'Phát tới tay người nhận', desc: 'Đơn hàng hoàn tất.', done: matched.status === 'completed' },
+        ],
+      });
+    } catch (error) {
+      setLookupMessage(error.message || 'Có lỗi khi tra cứu đơn. Vui lòng thử lại.');
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   };
 
   useEffect(() => {
@@ -77,12 +71,6 @@ function TrackingContent() {
       handleTrack(initialCode, initialPhone);
     }
   }, [initialCode, initialPhone]);
-
-  const loadSample = () => {
-    setOrderCode('BLM-88219');
-    setPhone('0987654321');
-    handleTrack('BLM-88219', '0987654321');
-  };
 
   return (
     <div className="container" style={{ padding: 'var(--space-3xl) var(--space-md)', maxWidth: '720px' }}>
@@ -133,17 +121,11 @@ function TrackingContent() {
             >
               {loading ? '🔍 Đang tra cứu...' : 'Tra cứu ngay'}
             </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={loadSample}
-              title="Điền dữ liệu mẫu để thử ngay"
-            >
-              Xem đơn mẫu
-            </button>
           </div>
         </form>
       </div>
+
+      {lookupMessage && <p role="alert" style={{ textAlign: 'center', marginTop: 'var(--space-lg)', color: 'var(--accent-pink)' }}>{lookupMessage}</p>}
 
       {/* Result Section */}
       {trackingResult && (
@@ -229,7 +211,7 @@ function TrackingContent() {
         </div>
       )}
 
-      {searched && !trackingResult && !loading && (
+      {searched && !trackingResult && !lookupMessage && !loading && (
         <div style={{ textAlign: 'center', marginTop: 'var(--space-xl)', padding: 'var(--space-xl)', background: '#FFF', borderRadius: 'var(--radius-lg)' }}>
           <p style={{ color: 'var(--accent-pink)', fontWeight: '600' }}>Không tìm thấy đơn hàng với thông tin trên.</p>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Vui lòng kiểm tra lại số điện thoại hoặc mã đơn.</p>

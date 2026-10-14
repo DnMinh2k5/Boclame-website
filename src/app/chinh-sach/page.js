@@ -73,12 +73,12 @@ export default function PolicyPage() {
         <section>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
             <span style={{ fontSize: '28px' }}>🚚</span>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px' }}>4. Vận Chuyển & Thời Gian Giao Hàng</h2>
+            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px' }}>4. Vận Chuyển & Giao Hàng</h2>
           </div>
           <ul style={{ paddingLeft: '24px', color: 'var(--text-secondary)', lineHeight: '1.8' }}>
-            <li><strong>Giao hỏa tốc 2 - 4h:</strong> Áp dụng cho nội thành Hà Nội & TP.HCM từ 8:30 đến 18:30 hàng ngày.</li>
-            <li><strong>Giao tiêu chuẩn:</strong> 1 - 2 ngày cho khu vực miền Bắc/Nam, 2 - 3 ngày cho miền Trung và vùng huyện xã.</li>
-            <li><strong>Miễn phí vận chuyển:</strong> Áp dụng tự động cho mọi đơn hàng có giá trị từ <strong>300.000đ</strong> trở lên.</li>
+            <li><strong>Khu vực phục vụ:</strong> Shop hiện tại <strong>chỉ nhận giao hàng trong khu vực Hà Nội</strong>.</li>
+            <li><strong>Phí vận chuyển:</strong> <strong style={{ color: 'var(--accent-green)' }}>Miễn phí vận chuyển 100% (Freeship)</strong> cho tất cả các đơn hàng, không giới hạn giá trị.</li>
+            <li><strong>Thời gian giao:</strong> Đơn hàng sẽ được bọc chống sốc kỹ càng và giao nhanh chóng tận tay bạn.</li>
           </ul>
         </section>
 

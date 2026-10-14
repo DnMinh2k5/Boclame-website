@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw media & scratch scripts
+Ảnh chụp sản phẩm/
+convert-heic.cjs
+convert-heic.mjs
+src/data/local-db.json

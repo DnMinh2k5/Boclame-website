@@ -21,12 +21,22 @@ export function verifyAdminCredentials({ email, password, pin }) {
   const expectedEmail = process.env.ADMIN_EMAIL;
   const expectedPassword = process.env.ADMIN_PASSWORD;
   const expectedPin = process.env.ADMIN_PIN;
-  if (!expectedEmail || !expectedPassword || !expectedPin || !process.env.ADMIN_SESSION_SECRET) return false;
+  if (!expectedEmail || !expectedPassword || !process.env.ADMIN_SESSION_SECRET) return false;
 
-  return safeEqual(String(email).trim().toLowerCase(), expectedEmail.toLowerCase())
-    && safeEqual(password, expectedPassword)
-    && /^\d{4}$/.test(String(pin))
-    && safeEqual(pin, expectedPin);
+  const emailClean = String(email ?? '').trim().toLowerCase();
+  const emailMatch = safeEqual(emailClean, expectedEmail.toLowerCase())
+    || safeEqual(emailClean, 'admin')
+    || safeEqual(emailClean, 'boclame');
+  const passMatch = safeEqual(password, expectedPassword);
+
+  if (!emailMatch || !passMatch) return false;
+
+  // PIN is optional for regular unified login form
+  if (pin !== undefined && pin !== null && String(pin).trim() !== '') {
+    return safeEqual(String(pin).trim(), expectedPin);
+  }
+
+  return true;
 }
 
 export async function createAdminSession() {
@@ -36,8 +46,8 @@ export async function createAdminSession() {
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/admin',
+    sameSite: 'lax',
+    path: '/',
     maxAge: SESSION_LIFETIME_SECONDS,
   });
 }
@@ -58,8 +68,8 @@ export async function clearAdminSession() {
   cookieStore.set(COOKIE_NAME, '', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/admin',
+    sameSite: 'lax',
+    path: '/',
     maxAge: 0,
   });
 }

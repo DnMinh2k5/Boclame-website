@@ -8,16 +8,19 @@ const privateCosts = {
 };
 
 export function getAdminProducts(products) {
-  return products.map((product) => {
-    const costs = privateCosts[product.code];
-    const totalCost = costs.costPrice + costs.extraCost;
-    const expectedProfit = product.price - totalCost;
+  return (products || []).map((product) => {
+    const costs = privateCosts[product.code] || {
+      costPrice: product.costPrice || Math.round((product.price || 15000) * 0.45),
+      extraCost: product.extraCost || 1000,
+    };
+    const totalCost = (costs.costPrice || 0) + (costs.extraCost || 0);
+    const expectedProfit = (product.price || 0) - totalCost;
     return {
       ...product,
       ...costs,
       totalCost,
       expectedProfit,
-      profitMargin: (expectedProfit / product.price) * 100,
+      profitMargin: product.price > 0 ? (expectedProfit / product.price) * 100 : 0,
     };
   });
 }

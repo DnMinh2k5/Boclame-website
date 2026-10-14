@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { products, formatPrice } from '@/data/products';
 import SocialLinks from '@/components/SocialLinks';
 
@@ -16,6 +17,7 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const [announcementVisible, setAnnouncementVisible] = useState(true);
   const { totalItems, openCart } = useCart();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -51,7 +53,7 @@ export default function Header() {
       {/* Announcement Bar */}
       {announcementVisible && (
         <div className="announcement-bar">
-          <span>🚚 Miễn phí vận chuyển toàn quốc đơn từ 300K • 🔒 100% Nguyên Seal Bí Mật • Đồng giá 19K/Hộp</span>
+          <span>🚚 CHỈ SHIP NỘI THÀNH HÀ NỘI • FREESHIP 100% MỌI ĐƠN HÀNG • 100% NGUYÊN SEAL</span>
           <button
             className="close-btn"
             onClick={() => setAnnouncementVisible(false)}
@@ -74,7 +76,7 @@ export default function Header() {
               height={38}
               priority
               className="header-brand-icon"
-              style={{ objectFit: 'contain', borderRadius: '8px' }}
+              style={{ objectFit: 'contain', borderRadius: '10px' }}
             />
             <span className="brand-title">
               BÓC LÀ MÊ<span className="question-mark">?</span>
@@ -106,8 +108,52 @@ export default function Header() {
               </svg>
             </button>
 
+            {/* Auth Button */}
+            {user ? (
+              <div className="header-user-status">
+                {user.role === 'admin' ? (
+                  <Link href="/admin" className="header-admin-pill" title="Vào bảng điều khiển Admin" id="header-admin-link">
+                    <span className="admin-status-dot"></span>
+                    <span className="admin-pill-text">Admin</span>
+                  </Link>
+                ) : (
+                  <Link href="/tra-cuu-don-hang" className="header-customer-pill" title="Tài khoản khách hàng">
+                    <span className="customer-avatar-dot">👤</span>
+                    <span className="customer-pill-text">{user.name?.split(' ')[0] || 'Tài khoản'}</span>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="header-logout-icon"
+                  title="Đăng xuất"
+                  aria-label="Đăng xuất"
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/dang-nhap"
+                className="header-user-btn"
+                aria-label="Đăng nhập tài khoản"
+                id="header-btn-login"
+                title="Đăng nhập"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="18" height="18">
+                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span className="header-btn-label">Đăng nhập</span>
+              </Link>
+            )}
+
             <button
-              className="header-btn"
+              className="header-btn header-cart-btn"
               onClick={openCart}
               aria-label="Giỏ hàng"
               id="header-btn-cart"
@@ -151,9 +197,52 @@ export default function Header() {
         >
           ×
         </button>
+
+        {/* User Card in Mobile Menu */}
+        {user ? (
+          <div className="mobile-user-panel">
+            <div className="mobile-user-header">
+              <span className="mobile-user-avatar">{user.role === 'admin' ? '🛡️' : '👤'}</span>
+              <div>
+                <div className="mobile-user-name">{user.role === 'admin' ? 'Quản Trị Viên' : user.name}</div>
+                <div className="mobile-user-meta">{user.email || user.phone}</div>
+              </div>
+            </div>
+            <div className="mobile-user-links">
+              {user.role === 'admin' ? (
+                <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
+                  📊 Bảng điều khiển Admin
+                </Link>
+              ) : (
+                <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
+                  📦 Đơn hàng của tôi
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => { logout(); setMobileMenuOpen(false); }}
+                className="mobile-user-link-btn secondary"
+              >
+                🚪 Đăng xuất
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mobile-user-panel">
+            <Link
+              href="/dang-nhap"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mobile-login-banner-btn"
+            >
+              <span>🔑 Đăng nhập / Đăng ký</span>
+              <span className="arrow">→</span>
+            </Link>
+          </div>
+        )}
+
         <nav>
           <Link href="/" onClick={() => setMobileMenuOpen(false)}>🏠 Trang chủ</Link>
-          <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>🛍️ Tất cả túi mù</Link>
+          <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>🛍️ Tất cả hộp mù</Link>
           <Link href="/san-pham?filter=new" onClick={() => setMobileMenuOpen(false)}>🆕 Hàng mới về</Link>
           <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>📸 Góc Bóc Túi</Link>
           <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>📦 Tra cứu đơn hàng</Link>

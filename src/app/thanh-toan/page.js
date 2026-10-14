@@ -4,11 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
+import { useInventory } from '@/context/InventoryContext';
 import { formatPrice } from '@/data/products';
-import { saveNewOrder } from '@/data/orders';
 
 export default function CheckoutPage() {
   const { items, totalPrice, removeItem, updateQuantity, clearCart } = useCart();
+  const { refreshInventory } = useInventory();
 
   // Form fields
   const [formData, setFormData] = useState({
@@ -29,18 +30,15 @@ export default function CheckoutPage() {
   // Order submission state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderCompleted, setOrderCompleted] = useState(null);
+  const [submitError, setSubmitError] = useState('');
 
-  const shippingCost = shippingMethod === 'express'
-    ? (totalPrice >= 300000 ? 15000 : 40000)
-    : (totalPrice >= 300000 ? 0 : 25000);
-  const discount = appliedCoupon === 'FREESHIP'
-    ? shippingCost
-    : appliedCoupon === 'BOCLAME10'
-      ? Math.round(totalPrice * 0.1)
-      : appliedCoupon === 'BOCLAME20K'
-        ? Math.min(totalPrice, 20000)
-      : 0;
-  const finalTotal = Math.max(0, totalPrice + shippingCost - discount);
+  const shippingCost = 0; // Luôn miễn phí vận chuyển tại Hà Nội
+  const discount = appliedCoupon === 'BOCLAME10'
+    ? Math.round(totalPrice * 0.1)
+    : appliedCoupon === 'BOCLAME20K'
+      ? Math.min(totalPrice, 20000)
+    : 0;
+  const finalTotal = Math.max(0, totalPrice - discount);
 
   const handleApplyCoupon = (e) => {
     e.preventDefault();
@@ -59,7 +57,7 @@ export default function CheckoutPage() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmitOrder = (e) => {
+  const handleSubmitOrder = async (e) => {
     e.preventDefault();
     if (!formData.fullName || !formData.phone || !formData.address) {
       alert('Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
@@ -77,29 +75,28 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
-
-    setTimeout(() => {
-      const orderId = 'BLM-' + Math.floor(100000 + Math.random() * 900000);
-      const completedData = {
-        orderId,
-        items: items.map((item) => ({ ...item, quantity: item.quantity })),
-        total: finalTotal,
-        shippingFee: shippingCost,
-        discount,
-        couponCode: appliedCoupon,
-        shippingMethod,
-        paymentMethod,
-        customer: { ...formData },
-        createdAt: new Date().toLocaleString('vi-VN', {
-          day: '2-digit', month: '2-digit', year: 'numeric',
-          hour: '2-digit', minute: '2-digit'
+    setSubmitError('');
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: formData,
+          items: items.map((item) => ({ id: item.id, quantity: item.quantity })),
+          shippingMethod,
+          couponCode: appliedCoupon,
         }),
-      };
-      saveNewOrder(completedData);
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Không thể tạo đơn hàng.');
       clearCart();
-      setOrderCompleted(completedData);
+      refreshInventory();
+      setOrderCompleted(result.order);
+    } catch (error) {
+      setSubmitError(error.message || 'Có lỗi khi gửi đơn. Vui lòng thử lại.');
+    } finally {
       setIsSubmitting(false);
-    }, 800);
+    }
   };
 
   // If order completed successfully
@@ -195,6 +192,7 @@ export default function CheckoutPage() {
       <div className="checkout-grid">
         {/* Left column: Customer Details, Shipping, Payment */}
         <form onSubmit={handleSubmitOrder} className="checkout-form">
+          {submitError && <p role="alert" style={{ color: '#B42318', background: '#FEF3F2', padding: '12px 14px', borderRadius: '10px' }}>{submitError}</p>}
           {/* 1. Customer Information */}
           <div className="checkout-section">
             <h2 className="checkout-section-title">
@@ -242,28 +240,26 @@ export default function CheckoutPage() {
 
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="province">Tỉnh / Thành phố *</label>
+                <label htmlFor="province">Khu vực giao hàng *</label>
                 <select
                   id="province"
                   name="province"
                   value={formData.province}
                   onChange={handleFormChange}
                 >
-                  <option value="Hà Nội">Hà Nội</option>
-                  <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                  <option value="Đà Nẵng">Đà Nẵng</option>
-                  <option value="Hải Phòng">Hải Phòng</option>
-                  <option value="Cần Thơ">Cần Thơ</option>
-                  <option value="Khác">Tỉnh thành khác</option>
+                  <option value="Hà Nội">Hà Nội (Chỉ nhận ship nội thành)</option>
                 </select>
+                <small style={{ color: 'var(--accent-orange)', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                  📍 Shop hiện tại chỉ nhận giao hàng tại khu vực Hà Nội.
+                </small>
               </div>
               <div className="form-group">
-                <label htmlFor="address">Địa chỉ chi tiết (Số nhà, đường, phường/xã) *</label>
+                <label htmlFor="address">Địa chỉ chi tiết (Số nhà, đường, phường/xã, quận) *</label>
                 <input
                   type="text"
                   id="address"
                   name="address"
-                  placeholder="Ví dụ: Số 18 ngõ 25 phố Trần Đại Nghĩa"
+                  placeholder="Ví dụ: Số 18 ngõ 25 phố Trần Đại Nghĩa, Hai Bà Trưng"
                   value={formData.address}
                   onChange={handleFormChange}
                   required
@@ -272,12 +268,12 @@ export default function CheckoutPage() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="note">Ghi chú cho người bán / bưu tá (tùy chọn)</label>
+              <label htmlFor="note">Ghi chú cho shop / bưu tá (tùy chọn)</label>
               <textarea
                 id="note"
                 name="note"
                 rows="2"
-                placeholder="Ví dụ: Giao giờ hành chính, bọc kỹ giúp mình..."
+                placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi đến..."
                 value={formData.note}
                 onChange={handleFormChange}
               />
@@ -291,34 +287,19 @@ export default function CheckoutPage() {
             </h2>
 
             <div className="payment-methods">
-              <label className={`payment-method ${shippingMethod === 'standard' ? 'selected' : ''}`}>
+              <label className="payment-method selected">
                 <input
                   type="radio"
                   name="shipping"
-                  value="standard"
-                  checked={shippingMethod === 'standard'}
-                  onChange={() => setShippingMethod('standard')}
+                  value="freeship_hn"
+                  checked={true}
+                  readOnly
                 />
                 <div style={{ flex: 1 }}>
-                  <div className="payment-method-name">Giao hàng tiêu chuẩn (1 - 3 ngày)</div>
-                  <div className="payment-method-desc">Đóng gói bọc bóng khí an toàn chống sốc</div>
+                  <div className="payment-method-name">⚡ Giao hàng Hà Nội (Freeship 100%)</div>
+                  <div className="payment-method-desc">Đóng gói bọc bóng khí cẩn thận, miễn phí ship toàn bộ đơn hàng</div>
                 </div>
-                <strong>{totalPrice >= 300000 ? 'MIỄN PHÍ' : '25.000đ'}</strong>
-              </label>
-
-              <label className={`payment-method ${shippingMethod === 'express' ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="shipping"
-                  value="express"
-                  checked={shippingMethod === 'express'}
-                  onChange={() => setShippingMethod('express')}
-                />
-                <div style={{ flex: 1 }}>
-                  <div className="payment-method-name">⚡ Giao hàng hỏa tốc (2 - 4 Giờ)</div>
-                  <div className="payment-method-desc">Ưu tiên ship ngay trong ngày (Nội thành)</div>
-                </div>
-                <strong>{totalPrice >= 300000 ? '15.000đ' : '40.000đ'}</strong>
+                <strong style={{ color: 'var(--accent-green)' }}>MIỄN PHÍ (0đ)</strong>
               </label>
             </div>
           </div>

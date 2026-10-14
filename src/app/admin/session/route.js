@@ -37,7 +37,32 @@ export async function POST(request) {
 
   failedAttempts.delete(clientKey);
   await createAdminSession();
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ 
+    success: true, 
+    role: 'admin', 
+    user: { 
+      role: 'admin', 
+      email: process.env.ADMIN_EMAIL || 'boclame@gmail.com',
+      name: 'Admin Bóc Là Mê'
+    } 
+  });
+}
+
+export async function GET() {
+  const { verifyAdminSession } = await import('@/lib/admin-auth');
+  const isValid = await verifyAdminSession();
+  if (isValid) {
+    return NextResponse.json({
+      authenticated: true,
+      role: 'admin',
+      user: {
+        role: 'admin',
+        email: process.env.ADMIN_EMAIL || 'boclame@gmail.com',
+        name: 'Admin Bóc Là Mê'
+      }
+    });
+  }
+  return NextResponse.json({ authenticated: false }, { status: 401 });
 }
 
 export async function DELETE() {

@@ -87,6 +87,9 @@ export default function CartDrawer() {
 
         {items.length > 0 && (
           <div className="cart-footer">
+            <div style={{ fontSize: '12px', color: 'var(--accent-green)', fontWeight: '600', marginBottom: '10px', textAlign: 'center', background: 'rgba(43, 196, 168, 0.1)', padding: '6px 8px', borderRadius: 'var(--radius-sm)' }}>
+              🚚 Freeship 100% mọi đơn hàng nội thành Hà Nội
+            </div>
             <div className="cart-total">
               <span className="cart-total-label">Tổng cộng:</span>
               <span className="cart-total-price">{formatPrice(totalPrice)}</span>

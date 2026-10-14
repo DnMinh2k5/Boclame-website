@@ -22,34 +22,34 @@ export default function ProductDetailPage({ params }) {
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [packOption, setPackOption] = useState('single'); // single, combo3, boxset
-  const [activeTab, setActiveTab] = useState('details'); // details, rarity, reviews, shipping
+  const [packOption, setPackOption] = useState('single'); // single, combo3, combo6, set24
+  const [activeTab, setActiveTab] = useState('details'); // details, reviews, shipping
 
-  // Calculate adjusted price based on pack option
+  // Calculate price based on pack option
   const getPackPrice = () => {
-    if (packOption === 'combo3') {
-      return Math.round(product.price * 3 * 0.95); // 5% discount
-    }
-    if (packOption === 'boxset') {
-      return Math.round(product.price * 6 * 0.9); // 10% discount
+    if (product.packPricing && product.packPricing[packOption]) {
+      return product.packPricing[packOption].price;
     }
     return product.price;
   };
 
+  const getPackUnits = () => {
+    return product.packPricing?.[packOption]?.units || 1;
+  };
+
   const handleAddToCart = () => {
-    const unitsPerPack = packOption === 'combo3' ? 3 : packOption === 'boxset' ? 6 : 1;
+    const unitsPerPack = getPackUnits();
     if (stock <= 0 || quantity * unitsPerPack > stock) {
       alert(stock <= 0 ? 'Sản phẩm hiện đã hết hàng.' : `Kho hiện chỉ còn ${stock} ${product.unit || 'hộp'}. Vui lòng giảm số lượng.`);
       return;
     }
+    const packLabel = product.packPricing?.[packOption]?.label || '1 Hộp lẻ';
     const itemToAdd = {
       ...product,
       id: packOption === 'single' ? product.id : `${product.id}-${packOption}`,
       name: packOption === 'single'
         ? product.name
-        : packOption === 'combo3'
-          ? `${product.name} (Combo 3 túi)`
-          : `${product.name} (Nguyên hộp Boxset)`,
+        : `${product.name} (${packLabel})`,
       price: getPackPrice(),
       unitsPerPack,
       stock,
@@ -82,15 +82,45 @@ export default function ProductDetailPage({ params }) {
         <div className="product-detail-grid">
           {/* Gallery */}
           <div className="product-gallery">
-            <div className="product-gallery-main">
+            <div className="product-gallery-main" style={{ position: 'relative' }}>
               <Image
                 src={product.images ? product.images[selectedImage] || product.image : product.image}
                 alt={product.name}
                 width={600}
                 height={600}
                 priority
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  filter: stock <= 0 ? 'grayscale(45%) opacity(0.88)' : 'none',
+                  transition: 'all 0.3s ease'
+                }}
               />
+              {stock <= 0 && (
+                <div style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  background: 'rgba(220, 38, 38, 0.94)',
+                  color: '#FFFFFF',
+                  fontWeight: '800',
+                  fontSize: '18px',
+                  letterSpacing: '1px',
+                  padding: '12px 28px',
+                  borderRadius: 'var(--radius-full)',
+                  boxShadow: '0 6px 20px rgba(0,0,0,0.3)',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
+                  pointerEvents: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <span>🔴</span> Tạm Hết Hàng
+                </div>
+              )}
             </div>
 
             {/* Thumbnails */}
@@ -105,7 +135,7 @@ export default function ProductDetailPage({ params }) {
                   >
                     <Image
                       src={img}
-                      alt={`Thumbnail ${idx + 1}`}
+                      alt={`Ảnh ${idx + 1}`}
                       width={80}
                       height={80}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -119,7 +149,7 @@ export default function ProductDetailPage({ params }) {
             <div style={{ marginTop: 'var(--space-lg)', padding: 'var(--space-md)', background: '#FFFFFF', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px' }}>
               <span style={{ fontSize: '28px' }}>🔒</span>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                <strong>Niêm phong 100%:</strong> Túi mù được giữ kín trong bao bì bạc cách nhiệt, không soi đèn, bốc ngẫu nhiên bảo mật tuyệt đối.
+                <strong>100% Nguyên Seal:</strong> Hộp mới nguyên seal niêm phong, không bóc trước, giao hỏa tốc freeship Hà Nội.
               </div>
             </div>
           </div>
@@ -131,19 +161,25 @@ export default function ProductDetailPage({ params }) {
               <span style={{ fontSize: '12px', fontWeight: '800', background: 'var(--cta-primary)', color: '#FFF', padding: '3px 8px', borderRadius: '4px' }}>
                 MÃ: {product.code}
               </span>
-              <span style={{ fontSize: '12px', fontWeight: '700', background: 'rgba(255, 92, 154, 0.15)', color: 'var(--accent-pink)', padding: '3px 8px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '12px', fontWeight: '700', background: 'rgba(236, 72, 153, 0.15)', color: 'var(--accent-pink)', padding: '3px 8px', borderRadius: '4px' }}>
                 ĐVT: {product.unit || 'Hộp'}
               </span>
-              {product.badges && product.badges.map(b => (
-                <span key={b} className={`badge ${badgeClasses[b] || 'badge-new'}`}>
-                  {badgeLabels[b] || b}
+              {stock <= 0 ? (
+                <span style={{ fontSize: '12px', fontWeight: '800', background: '#DC2626', color: '#FFF', padding: '3px 10px', borderRadius: '4px' }}>
+                  🔴 HẾT HÀNG
                 </span>
-              ))}
+              ) : (
+                product.badges && product.badges.map(b => (
+                  <span key={b} className={`badge ${badgeClasses[b] || 'badge-new'}`}>
+                    {badgeLabels[b] || b}
+                  </span>
+                ))
+              )}
             </div>
 
             <h1 className="product-detail-name">{product.name}</h1>
             <div className="product-detail-collection">
-              Bộ sưu tập: <strong>{product.collection}</strong> • Thương hiệu: <strong>{product.brand}</strong>
+              Bộ sưu tập: <strong>{product.collection}</strong>
             </div>
 
             {/* Price */}
@@ -152,7 +188,7 @@ export default function ProductDetailPage({ params }) {
                 {formatPrice(getPackPrice())}
               </span>
               <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                /{packOption === 'single' ? (product.unit || 'Hộp') : (packOption === 'combo3' ? '3 Hộp' : '6 Hộp')}
+                /{product.packPricing?.[packOption]?.label || 'Hộp'}
               </span>
               {product.originalPrice && packOption === 'single' && (
                 <span className="detail-price-original">
@@ -160,49 +196,76 @@ export default function ProductDetailPage({ params }) {
                 </span>
               )}
             </div>
-            <div className="price-vat-note">
-              Đã bao gồm thuế • Miễn phí vận chuyển cho đơn từ 300.000đ
+            <div className="price-vat-note" style={{ color: 'var(--accent-green)', fontWeight: '700' }}>
+              🚚 Chỉ ship Hà Nội • Freeship 100% mọi đơn hàng
             </div>
 
             {/* Stock Level */}
             <div className="detail-stock">
-              <div className={`detail-stock-text ${stock <= 10 ? 'low' : ''}`}>
-                ⚡ {stock <= 0 ? 'Sản phẩm hiện đã hết hàng' : stock <= 10 ? `Chỉ còn ${stock} hộp trong kho!` : `Còn ${stock} hộp sẵn sàng giao ngay`}
-              </div>
-              <div className="stock-bar" style={{ height: '8px' }}>
-                <div
-                  className={`stock-bar-fill ${stock <= 10 ? 'low' : ''}`}
-                  style={{ width: `${totalStock > 0 ? Math.min(100, (stock / totalStock) * 100) : 0}%` }}
-                />
-              </div>
+              {stock <= 0 ? (
+                <div style={{ background: '#FEF2F2', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid #FCA5A5' }}>
+                  <div style={{ color: '#DC2626', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>🔴</span> TẠM HẾT HÀNG TẠI KHO
+                  </div>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#7F1D1D', lineHeight: '1.5' }}>
+                    Mẫu này hiện đang tạm hết hàng. Shop đang nhập thêm đợt mới về kho Hà Nội!
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className={`detail-stock-text ${stock <= 10 ? 'low' : ''}`}>
+                    ⚡ Còn {stock} hộp sẵn sàng giao
+                  </div>
+                  <div className="stock-bar" style={{ height: '8px' }}>
+                    <div
+                      className={`stock-bar-fill ${stock <= 10 ? 'low' : ''}`}
+                      style={{ width: `${totalStock > 0 ? Math.min(100, (stock / totalStock) * 100) : 0}%` }}
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Pack Options */}
             <div style={{ marginBottom: 'var(--space-md)' }}>
-              <label style={{ display: 'block', fontWeight: '600', fontSize: '14px', marginBottom: '8px' }}>
+              <label style={{ display: 'block', fontWeight: '700', fontSize: '14px', marginBottom: '8px' }}>
                 Chọn quy cách mua:
               </label>
-              <div className="buy-type-tabs">
+              <div className="buy-type-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
                 <div
                   className={`buy-type-tab ${packOption === 'single' ? 'active' : ''}`}
                   onClick={() => setPackOption('single')}
+                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'single' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'single' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
                 >
-                  <div>1 Hộp Mù</div>
-                  <small style={{ color: 'var(--text-muted)' }}>Bóc nhẹ ví</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px' }}>1 Hộp lẻ</div>
+                  <small style={{ color: 'var(--text-muted)' }}>{formatPrice(product.packPricing?.single?.price || product.price)}</small>
                 </div>
+
                 <div
                   className={`buy-type-tab ${packOption === 'combo3' ? 'active' : ''}`}
                   onClick={() => setPackOption('combo3')}
+                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'combo3' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'combo3' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
                 >
-                  <div>Combo 3 Hộp</div>
-                  <small style={{ color: 'var(--accent-pink)', fontWeight: '700' }}>Giảm 5%</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Combo 3 Hộp</div>
+                  <small style={{ color: 'var(--accent-pink)', fontWeight: '700' }}>{formatPrice(product.packPricing?.combo3?.price || product.price * 3)}</small>
                 </div>
+
                 <div
-                  className={`buy-type-tab ${packOption === 'boxset' ? 'active' : ''}`}
-                  onClick={() => setPackOption('boxset')}
+                  className={`buy-type-tab ${packOption === 'combo6' ? 'active' : ''}`}
+                  onClick={() => setPackOption('combo6')}
+                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'combo6' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'combo6' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
                 >
-                  <div>Nguyên Thùng (6 Hộp)</div>
-                  <small style={{ color: 'var(--cta-primary)', fontWeight: '700' }}>Không trùng mẫu</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Combo 6 Hộp</div>
+                  <small style={{ color: 'var(--cta-primary)', fontWeight: '700' }}>{formatPrice(product.packPricing?.combo6?.price || product.price * 6)}</small>
+                </div>
+
+                <div
+                  className={`buy-type-tab ${packOption === 'set24' ? 'active' : ''}`}
+                  onClick={() => setPackOption('set24')}
+                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'set24' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'set24' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
+                >
+                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Nguyên Set 24 Hộp</div>
+                  <small style={{ color: 'var(--accent-green)', fontWeight: '700' }}>{formatPrice(product.packPricing?.set24?.price || product.price * 24)}</small>
                 </div>
               </div>
             </div>
@@ -214,76 +277,85 @@ export default function ProductDetailPage({ params }) {
                 type="button"
                 className="qty-btn"
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                disabled={stock <= 0}
               >
                 -
               </button>
-              <span className="qty-value">{quantity}</span>
+              <span className="qty-value">{stock <= 0 ? 0 : quantity}</span>
               <button
                 type="button"
                 className="qty-btn"
-                onClick={() => setQuantity(Math.min(Math.floor(stock / (packOption === 'combo3' ? 3 : packOption === 'boxset' ? 6 : 1)), quantity + 1))}
+                onClick={() => setQuantity(Math.min(Math.floor(stock / getPackUnits()), quantity + 1))}
+                disabled={stock <= 0}
               >
                 +
               </button>
+              <span style={{ fontSize: '13px', color: 'var(--text-muted)', marginLeft: '8px' }}>
+                {stock <= 0 ? '(Tạm hết hàng)' : `(= ${quantity * getPackUnits()} hộp)`}
+              </span>
             </div>
 
             {/* Action Buttons */}
             <div className="buy-buttons">
-              <button
-                type="button"
-                className="btn btn-secondary btn-lg"
-                onClick={handleAddToCart}
-                id="btn-add-to-cart"
-                disabled={stock <= 0}
-              >
-                <span>🛒</span> Thêm vào giỏ
-              </button>
-              <button
-                type="button"
-                className="btn btn-buy btn-lg"
-                onClick={handleBuyNow}
-                id="btn-buy-now"
-                disabled={stock <= 0}
-              >
-                <span>⚡</span> Mua ngay
-              </button>
-            </div>
-
-            {/* Mystery Teaser */}
-            <div className="mystery-box">
-              <div className="mystery-title">
-                <span>🔮</span> Bên trong có gì?
-              </div>
-              <ul className="mystery-list">
-                <li>Bộ sưu tập có tổng cộng <strong>{product.models} mẫu thường</strong> và <strong>{product.secretModels} mẫu Secret ẩn</strong>.</li>
-                <li>Tỉ lệ trúng Secret: <strong>{product.rarity ? product.rarity.secret : 5}%</strong> (khoảng 1 trên 24 túi).</li>
-                <li>Kích thước mô hình: <strong>{product.size}</strong> bằng chất liệu {product.material}.</li>
-                <li>Kèm theo thẻ sưu tầm (Collector card) chính hãng trong mỗi túi.</li>
-              </ul>
-              <div className="mystery-tip">
-                🎁 Càng bóc nhiều, cơ hội hoàn thành cả bộ sưu tập càng cao!
-              </div>
+              {stock <= 0 ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-lg"
+                  disabled
+                  style={{
+                    width: '100%',
+                    justifyContent: 'center',
+                    background: '#F3F4F6',
+                    color: '#9CA3AF',
+                    borderColor: '#E5E7EB',
+                    cursor: 'not-allowed',
+                    fontWeight: '700',
+                    fontSize: '16px'
+                  }}
+                >
+                  🚫 Tạm Hết Hàng – Đang Chờ Đợt Mới
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-lg"
+                    onClick={handleAddToCart}
+                    id="btn-add-to-cart"
+                  >
+                    <span>🛒</span> Thêm vào giỏ
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-buy btn-lg"
+                    onClick={handleBuyNow}
+                    id="btn-buy-now"
+                  >
+                    <span>⚡</span> Mua ngay freeship
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Commitments */}
             <div className="commitments">
               <div className="commitment-item">
                 <span className="commitment-check">✓</span>
-                <span>Giao hàng hỏa tốc trong 2-4 giờ (Hà Nội & TP.HCM)</span>
+                <span>Chỉ giao Hà Nội: Giao hỏa tốc 2 - 4 tiếng, Freeship 100%</span>
               </div>
               <div className="commitment-item">
                 <span className="commitment-check">✓</span>
-                <span>Kiểm tra bao bì niêm phong trước khi thanh toán COD</span>
+                <span>Kiểm tra hàng bên ngoài trước khi thanh toán COD</span>
               </div>
               <div className="commitment-item">
                 <span className="commitment-check">✓</span>
-                <span>Bảo hành 1 đổi 1 trong 48h nếu sản phẩm lỗi từ nhà sản xuất</span>
+                <span>Đổi mới nhanh nếu hộp có lỗi bể vỡ do vận chuyển</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Product Tabs: Details, Rarity, Reviews, Shipping */}
+        {/* Product Tabs: Details, Reviews, Shipping */}
         <div style={{ marginTop: 'var(--space-3xl)' }}>
           <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid var(--border-light)', marginBottom: 'var(--space-xl)', overflowX: 'auto' }}>
             <button
@@ -302,21 +374,6 @@ export default function ProductDetailPage({ params }) {
               Chi tiết sản phẩm
             </button>
             <button
-              onClick={() => setActiveTab('rarity')}
-              style={{
-                padding: '12px 24px',
-                fontFamily: 'var(--font-heading)',
-                fontSize: '18px',
-                fontWeight: '700',
-                borderBottom: activeTab === 'rarity' ? '3px solid var(--cta-primary)' : '3px solid transparent',
-                color: activeTab === 'rarity' ? 'var(--cta-primary)' : 'var(--text-secondary)',
-                marginBottom: '-2px',
-                cursor: 'pointer',
-              }}
-            >
-              Bảng tỉ lệ rơi hình
-            </button>
-            <button
               onClick={() => setActiveTab('reviews')}
               style={{
                 padding: '12px 24px',
@@ -329,7 +386,7 @@ export default function ProductDetailPage({ params }) {
                 cursor: 'pointer',
               }}
             >
-              Đánh giá & Unbox ({product.reviews?.count || 120})
+              Đánh giá & Phản hồi
             </button>
             <button
               onClick={() => setActiveTab('shipping')}
@@ -351,7 +408,7 @@ export default function ProductDetailPage({ params }) {
           <div style={{ background: '#FFFFFF', padding: 'var(--space-2xl)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
             {activeTab === 'details' && (
               <div>
-                <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-md)' }}>Thông số kỹ thuật</h3>
+                <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-md)' }}>Thông tin sản phẩm</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', maxWidth: '600px' }}>
                   <tbody>
                     <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -359,110 +416,44 @@ export default function ProductDetailPage({ params }) {
                       <td style={{ padding: '12px 0', fontWeight: '600' }}>{product.name}</td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                      <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Mô tả</td>
+                      <td style={{ padding: '12px 0', fontWeight: '500' }}>{product.description}</td>
+                    </tr>
+                    <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Chất liệu</td>
                       <td style={{ padding: '12px 0', fontWeight: '600' }}>{product.material}</td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
-                      <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Kích thước figure</td>
+                      <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Kích thước</td>
                       <td style={{ padding: '12px 0', fontWeight: '600' }}>{product.size}</td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
-                      <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Số lượng mẫu</td>
-                      <td style={{ padding: '12px 0', fontWeight: '600' }}>{product.models} mẫu thường + {product.secretModels} mẫu Secret</td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>Tình trạng</td>
-                      <td style={{ padding: '12px 0', fontWeight: '600', color: 'var(--accent-green)' }}>Nguyên seal nilon và hộp carton</td>
+                      <td style={{ padding: '12px 0', fontWeight: '600', color: 'var(--accent-green)' }}>Nguyên seal 100%</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             )}
 
-            {activeTab === 'rarity' && (
-              <div>
-                <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-sm)' }}>Xác suất trúng figure theo từng cấp bậc</h3>
-                <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-lg)' }}>
-                  Tỉ lệ được nhà sản xuất niêm phong bằng máy tự động trong dây chuyền đóng gói:
-                </p>
-                <div className="rarity-grid" style={{ justifyContent: 'flex-start' }}>
-                  <div className="rarity-item rarity-common" style={{ background: 'var(--bg-primary)' }}>
-                    <div className="rarity-label">Bản Thường (Common)</div>
-                    <div className="rarity-value" style={{ color: 'var(--accent-green)' }}>{product.rarity?.common || 70}%</div>
-                    <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Dễ trúng, thiết kế đầy màu sắc</div>
-                  </div>
-                  <div className="rarity-item rarity-rare" style={{ background: 'var(--bg-primary)' }}>
-                    <div className="rarity-label">Bản Hiếm (Rare)</div>
-                    <div className="rarity-value" style={{ color: 'var(--accent-orange)' }}>{product.rarity?.rare || 25}%</div>
-                    <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Chi tiết phủ nhũ kim tuyến</div>
-                  </div>
-                  <div className="rarity-item rarity-secret" style={{ background: 'var(--bg-primary)' }}>
-                    <div className="rarity-label">Bản Secret (Bí mật)</div>
-                    <div className="rarity-value" style={{ color: 'var(--accent-pink)' }}>{product.rarity?.secret || 5}%</div>
-                    <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Mẫu huyền thoại cực giá trị</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {activeTab === 'reviews' && (
-              <div>
-                <div className="reviews-summary">
-                  <div className="reviews-avg">
-                    <div className="reviews-avg-score">{product.reviews?.avg || 4.8}</div>
-                    <div className="reviews-avg-stars">★★★★★</div>
-                    <div className="reviews-avg-count">{product.reviews?.count || 120} đánh giá</div>
-                  </div>
-                  <div className="reviews-bars">
-                    <div className="review-bar-row">
-                      <span className="review-bar-label">5★</span>
-                      <div className="review-bar-track"><div className="review-bar-fill" style={{ width: '85%' }}></div></div>
-                      <span className="review-bar-count">85%</span>
-                    </div>
-                    <div className="review-bar-row">
-                      <span className="review-bar-label">4★</span>
-                      <div className="review-bar-track"><div className="review-bar-fill" style={{ width: '12%' }}></div></div>
-                      <span className="review-bar-count">12%</span>
-                    </div>
-                    <div className="review-bar-row">
-                      <span className="review-bar-label">3★</span>
-                      <div className="review-bar-track"><div className="review-bar-fill" style={{ width: '3%' }}></div></div>
-                      <span className="review-bar-count">3%</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-                  <div style={{ padding: 'var(--space-md)', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <strong>Trần Hoàng M.</strong>
-                      <span style={{ color: 'var(--accent-yellow)' }}>★★★★★</span>
-                    </div>
-                    <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-                      "Bóc đúng mẫu mình mong ước bấy lâu nay! Hàng đóng gói kỹ bọc xốp 3 lớp, không hề có dấu hiệu bị cạy mở trước. Cho shop 10 điểm uy tín!"
-                    </p>
-                  </div>
-                  <div style={{ padding: 'var(--space-md)', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <strong>Nguyễn Thanh H.</strong>
-                      <span style={{ color: 'var(--accent-yellow)' }}>★★★★★</span>
-                    </div>
-                    <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-                      "Mình mua 3 túi thì ra 3 con khác nhau hoàn toàn. Sơn figure sắc sảo, cầm đầm tay lắm."
-                    </p>
-                  </div>
-                </div>
+              <div style={{ textAlign: 'center', padding: 'var(--space-2xl) 0', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: '36px', marginBottom: '8px' }}>💬</div>
+                <p style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>Chưa có đánh giá nào cho sản phẩm này</p>
+                <p style={{ fontSize: '14px' }}>Hãy là người đầu tiên đặt mua và gửi feedback cho shop nhé!</p>
               </div>
             )}
 
             {activeTab === 'shipping' && (
               <div>
-                <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-md)' }}>Quy cách giao hàng & Chính sách đổi trả</h3>
-                <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '15px', color: 'var(--text-secondary)', paddingLeft: '20px' }}>
-                  <li><strong>Đóng gói an toàn:</strong> 100% đơn hàng được bọc xốp bong bóng dày dặn và đựng trong hộp carton cứng để tránh móp méo khi vận chuyển.</li>
-                  <li><strong>Hỏa tốc 2 - 4h:</strong> Áp dụng cho các quận nội thành Hà Nội và TP.HCM.</li>
-                  <li><strong>Chính sách đổi trả trong 48h:</strong> Vì tính chất bảo mật của túi mù ngẫu nhiên, shop chỉ nhận đổi trả 1-1 nếu figure bên trong bị gãy hoặc lỗi do nhà sản xuất (quý khách vui lòng quay clip unbox liền mạch không ngắt quãng).</li>
-                </ul>
+                <h3 style={{ fontSize: '20px', marginBottom: 'var(--space-md)' }}>Chính sách giao hàng Hà Nội</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '15px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  <p>📍 <strong>Khu vực giao hàng:</strong> Shop hiện tại <strong>chỉ nhận giao hàng trong khu vực nội thành Hà Nội</strong>.</p>
+                  <p>🚚 <strong>Phí vận chuyển:</strong> <strong>HOÀN TOÀN MIỄN PHÍ (FREESHIP 100%)</strong> cho tất cả các đơn hàng.</p>
+                  <p>⏱️ <strong>Thời gian giao:</strong> Giao nhanh trong vòng 2 - 4 tiếng hoặc trong ngày theo yêu cầu.</p>
+                  <p>📦 <strong>Kiểm tra hàng:</strong> Được kiểm tra kiện hàng bên ngoài trước khi thanh toán COD.</p>
+                  <p>🛡️ <strong>Chính sách đổi trả:</strong> Đổi mới nếu hộp bị bể vỡ do vận chuyển.</p>
+                </div>
               </div>
             )}
           </div>
@@ -483,20 +474,33 @@ export default function ProductDetailPage({ params }) {
 
       {/* Mobile Sticky Buy Bar */}
       <div className="mobile-buy-bar">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={handleAddToCart}
-        >
-          Thêm vào giỏ
-        </button>
-        <button
-          type="button"
-          className="btn btn-buy"
-          onClick={handleBuyNow}
-        >
-          Mua ngay ({formatPrice(getPackPrice())})
-        </button>
+        {stock <= 0 ? (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled
+            style={{ width: '100%', opacity: 0.6, cursor: 'not-allowed', fontWeight: '700' }}
+          >
+            🚫 Tạm hết hàng
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleAddToCart}
+            >
+              Thêm vào giỏ
+            </button>
+            <button
+              type="button"
+              className="btn btn-buy"
+              onClick={handleBuyNow}
+            >
+              Mua ngay ({formatPrice(getPackPrice())})
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,72 +1,74 @@
 import 'server-only';
-
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { products } from '@/data/products';
+import { getDatabase } from '@/lib/database';
+import { getLocalInventory, updateLocalStock } from '@/lib/storage';
 
-const inventoryFile = path.join(process.cwd(), '.local', 'inventory.json');
-let writeQueue = Promise.resolve();
-
-function initialInventory() {
-  return Object.fromEntries(products.map((product) => [product.id, {
-    productId: product.id,
-    stock: product.stock,
-    totalStock: product.totalStock,
-    movements: [],
-  }]));
-}
-
-async function readInventory() {
-  try {
-    const parsed = JSON.parse(await readFile(inventoryFile, 'utf8'));
-    const defaults = initialInventory();
-    return Object.fromEntries(products.map((product) => {
-      const saved = parsed[product.id];
-      return [product.id, saved && Number.isSafeInteger(saved.stock) && saved.stock >= 0
-        ? { ...defaults[product.id], ...saved, productId: product.id }
-        : defaults[product.id]];
-    }));
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    const inventory = initialInventory();
-    await writeInventory(inventory);
-    return inventory;
-  }
-}
-
-async function writeInventory(inventory) {
-  await mkdir(path.dirname(inventoryFile), { recursive: true });
-  const temporaryFile = `${inventoryFile}.${process.pid}.tmp`;
-  await writeFile(temporaryFile, JSON.stringify(inventory, null, 2), 'utf8');
-  await rename(temporaryFile, inventoryFile);
+async function ensureInventoryRows(sql) {
+  await Promise.all(products.map((product) => sql`
+    INSERT INTO blm_inventory (product_id, stock, total_stock)
+    VALUES (${product.id}, ${product.stock}, ${product.totalStock})
+    ON CONFLICT (product_id) DO NOTHING
+  `));
 }
 
 export async function getInventory() {
-  return readInventory();
+  if (!process.env.DATABASE_URL) {
+    return getLocalInventory();
+  }
+  try {
+    const sql = getDatabase();
+    await ensureInventoryRows(sql);
+    const [rows, movements] = await Promise.all([
+      sql`SELECT product_id, stock, total_stock FROM blm_inventory ORDER BY product_id`,
+      sql`SELECT product_id, movement_type, quantity, order_id, created_at
+          FROM blm_inventory_movements ORDER BY created_at DESC LIMIT 100`,
+    ]);
+
+    const result = Object.fromEntries(products.map((product) => [product.id, {
+      productId: product.id,
+      stock: product.stock,
+      totalStock: product.totalStock,
+      movements: [],
+    }]));
+
+    for (const row of rows) {
+      result[row.product_id] = {
+        ...result[row.product_id],
+        productId: row.product_id,
+        stock: row.stock,
+        totalStock: row.total_stock,
+      };
+    }
+    for (const row of movements) {
+      const entry = result[row.product_id];
+      if (entry && entry.movements.length < 20) {
+        entry.movements.push({
+          type: row.movement_type,
+          quantity: row.quantity,
+          orderId: row.order_id,
+          createdAt: row.created_at,
+        });
+      }
+    }
+    return result;
+  } catch (error) {
+    console.warn('Neon DB unavailable, falling back to local inventory:', error.message);
+    return getLocalInventory();
+  }
 }
 
 export async function receiveStock(productId, quantity, mode = 'add') {
-  const operation = writeQueue.then(async () => {
-    const inventory = await readInventory();
-    const product = products.find((item) => item.id === Number(productId));
-    if (!product) return { error: 'Không tìm thấy sản phẩm.' };
-
-    const entry = inventory[product.id];
-    const stock = mode === 'set' ? quantity : entry.stock + quantity;
-    const totalStock = mode === 'set' ? Math.max(entry.totalStock, quantity) : entry.totalStock + quantity;
-    if (!Number.isSafeInteger(stock) || stock > 1_000_000) {
-      return { error: 'Số lượng tồn kho vượt giới hạn cho phép.' };
-    }
-
-    inventory[product.id] = {
-      ...entry,
-      stock,
-      totalStock,
-      movements: [{ type: mode === 'set' ? 'adjustment' : 'inbound', quantity, createdAt: new Date().toISOString() }, ...(entry.movements || [])].slice(0, 20),
-    };
-    await writeInventory(inventory);
-    return { productId: product.id, stock, totalStock };
-  });
-  writeQueue = operation.catch(() => {});
-  return operation;
+  if (!process.env.DATABASE_URL) {
+    return updateLocalStock(productId, quantity, mode);
+  }
+  try {
+    const sql = getDatabase();
+    await ensureInventoryRows(sql);
+    const [result] = await sql`SELECT blm_receive_stock(${productId}, ${quantity}, ${mode}) AS result`;
+    return result.result;
+  } catch (error) {
+    console.warn('Neon DB unavailable, falling back to local stock update:', error.message);
+    return updateLocalStock(productId, quantity, mode);
+  }
 }
+

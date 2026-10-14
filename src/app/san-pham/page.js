@@ -61,10 +61,10 @@ function ShopContent() {
       {/* Page Header */}
       <div style={{ marginBottom: 'var(--space-2xl)', textAlign: 'center' }}>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '36px', marginBottom: '8px', color: 'var(--text-primary)' }}>
-          {searchQuery ? `Kết quả tìm kiếm: “${searchParams.get('search')}”` : filter === 'new' ? 'Hàng mới về' : filter === 'sale' ? 'Sản phẩm ưu đãi' : 'Bộ Sưu Tập Blindbox Hộp Mù Bí Ẩn'}
+          {searchQuery ? `Kết quả tìm kiếm: “${searchParams.get('search')}”` : filter === 'new' ? 'Hàng mới về' : filter === 'sale' ? 'Sản phẩm ưu đãi' : 'Túi Mù Blind Box Mini'}
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '16px', maxWidth: '600px', margin: '0 auto' }}>
-          Đồng giá siêu hời <strong style={{ color: 'var(--accent-pink)' }}>19.000đ/Hộp</strong>. Cam kết 100% nguyên seal niêm phong chính hãng, bốc ngẫu nhiên công bằng!
+          Giá chỉ từ <strong style={{ color: 'var(--accent-pink)' }}>9k/hộp</strong>. Bán lẻ, combo 3 hộp, 6 hộp và nguyên set 24 hộp. <strong style={{ color: 'var(--accent-green)' }}>Freeship Hà Nội</strong> mọi đơn!
         </p>
       </div>
 

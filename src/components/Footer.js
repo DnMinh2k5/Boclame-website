@@ -23,7 +23,7 @@ export default function Footer() {
             </Link>
             <p className="footer-slogan">
               Bóc là mê, xé là dính.<br />
-              Đồng giá 19.000đ/Hộp. Mỗi chiếc túi mù là một điều bất ngờ kỳ diệu chờ bạn khám phá.
+              Chuyên hộp mù blindbox giá rẻ tại Hà Nội. Nguyên seal 100%, freeship toàn bộ đơn.
             </p>
             <SocialLinks className="footer-social" />
           </div>
@@ -32,11 +32,11 @@ export default function Footer() {
           <div>
             <h4 className="footer-heading">Bộ Sưu Tập Blindbox</h4>
             <div className="footer-links">
-              <Link href="/san-pham">Tất cả sản phẩm (4 Bộ)</Link>
-              <Link href="/san-pham?category=capybara">Hội Capybara Chill (SP01)</Link>
-              <Link href="/san-pham?category=zootopia">Hội Zootopia (SP02)</Link>
-              <Link href="/san-pham?category=brainrot">Meme Brainrot Trendy (SP03)</Link>
-              <Link href="/san-pham?category=thantai">Thần Tài Rước Lộc (SP04)</Link>
+              <Link href="/san-pham">Tất cả sản phẩm</Link>
+              <Link href="/san-pham?category=capybara">Hộp mù Capybara (15k)</Link>
+              <Link href="/san-pham?category=brainrot">Meme Brainrot (9k)</Link>
+              <Link href="/san-pham?category=thantai">Thần Tài May Mắn (20k)</Link>
+              <Link href="/san-pham?category=zootopia">Zootopia Vui Nhộn</Link>
             </div>
           </div>
 
@@ -45,9 +45,9 @@ export default function Footer() {
             <h4 className="footer-heading">Hỗ Trợ & Chính Sách</h4>
             <div className="footer-links">
               <Link href="/chinh-sach">Cam kết nguyên seal 100%</Link>
-              <Link href="/chinh-sach#returns">Chính sách đổi trả 48h</Link>
-              <Link href="/chinh-sach#shipping">Quy cách đóng gói chống sốc</Link>
-              <Link href="/tra-cuu-don-hang">Tra cứu hành trình đơn</Link>
+              <Link href="/chinh-sach#returns">Chính sách đổi trả</Link>
+              <Link href="/chinh-sach#shipping">Chỉ ship Hà Nội - Freeship</Link>
+              <Link href="/tra-cuu-don-hang">Tra cứu đơn hàng</Link>
             </div>
           </div>
 
@@ -72,7 +72,7 @@ export default function Footer() {
             </div>
             <div className="footer-contact-item">
               <span className="icon">📍</span>
-              <span>Hà Nội</span>
+              <span>Hà Nội (Chỉ giao nội thành Hà Nội)</span>
             </div>
           </div>
         </div>
@@ -80,18 +80,16 @@ export default function Footer() {
         {/* Bottom */}
         <div className="footer-bottom">
           <span className="footer-copyright">
-            © 2026 BÓC LÀ MÊ. Thế giới túi mù & blind bag chính hãng Việt Nam.
+            © 2026 BÓC LÀ MÊ - Shop Hộp Mù Blindbox Hà Nội.
           </span>
           <div className="footer-payment">
             <span className="pay-icon">COD Nhận Hàng</span>
-            <span className="pay-icon">QR Ngân Hàng</span>
-            <span className="pay-icon">MoMo</span>
-            <span className="pay-icon">VNPAY</span>
+            <span className="pay-icon">QR Chuyển Khoản</span>
+            <span className="pay-icon">Freeship Hà Nội</span>
           </div>
           <div className="footer-legal">
             <Link href="/chinh-sach">Bảo mật</Link>
             <Link href="/chinh-sach">Điều khoản</Link>
-            <Link href="/admin">Đăng nhập quản trị</Link>
           </div>
         </div>
       </div>

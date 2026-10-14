@@ -1,0 +1,298 @@
+import 'server-only';
+import fs from 'fs';
+import path from 'path';
+import { products as baseProducts } from '@/data/products';
+
+const DB_FILE_PATH = path.join(process.cwd(), 'src', 'data', 'local-db.json');
+
+// Initialize local DB with default inventory if not exists
+function readDb() {
+  try {
+    if (!fs.existsSync(DB_FILE_PATH)) {
+      const initial = {
+        customProducts: [],
+        orders: [],
+        inventory: Object.fromEntries(
+          baseProducts.map((p) => [
+            p.id,
+            {
+              productId: p.id,
+              stock: p.stock,
+              totalStock: p.totalStock,
+              movements: [],
+            },
+          ])
+        ),
+      };
+      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(initial, null, 2), 'utf-8');
+      return initial;
+    }
+    const content = fs.readFileSync(DB_FILE_PATH, 'utf-8');
+    const parsed = JSON.parse(content);
+    // Ensure all base products exist in inventory
+    parsed.inventory = parsed.inventory || {};
+    parsed.orders = parsed.orders || [];
+    parsed.customProducts = parsed.customProducts || [];
+    let updated = false;
+    for (const p of baseProducts) {
+      if (!parsed.inventory[p.id]) {
+        parsed.inventory[p.id] = {
+          productId: p.id,
+          stock: p.stock,
+          totalStock: p.totalStock,
+          movements: [],
+        };
+        updated = true;
+      }
+    }
+    if (updated) {
+      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(parsed, null, 2), 'utf-8');
+    }
+    return parsed;
+  } catch (err) {
+    console.error('Error reading local-db.json:', err);
+    return { customProducts: [], orders: [], inventory: {} };
+  }
+}
+
+function writeDb(data) {
+  try {
+    fs.writeFileSync(DB_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Error writing local-db.json:', err);
+  }
+}
+
+// ===== CUSTOM PRODUCTS =====
+export function getAllProducts() {
+  const db = readDb();
+  const custom = db.customProducts || [];
+  return [...baseProducts, ...custom];
+}
+
+export function saveCustomProduct(productData) {
+  const db = readDb();
+  const allProds = [...baseProducts, ...db.customProducts];
+  const newId = productData.id ? Number(productData.id) : (allProds.length > 0 ? Math.max(...allProds.map(p => Number(p.id) || 0)) + 1 : 1);
+  const code = productData.code || `SP${String(newId).padStart(2, '0')}`;
+  
+  // Format slug from name
+  const slug = (productData.slug || productData.name || `san-pham-${newId}`)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const newProduct = {
+    id: newId,
+    code,
+    slug,
+    name: productData.name,
+    shortName: productData.shortName || productData.name,
+    unit: productData.unit || 'Hộp',
+    price: Number(productData.price) || 15000,
+    originalPrice: Number(productData.originalPrice) || (Number(productData.price) ? Math.round(Number(productData.price) * 1.5) : 25000),
+    packPricing: productData.packPricing || {
+      single: { price: Number(productData.price) || 15000, units: 1, label: '1 Hộp lẻ', sub: 'Mở thử 1 bé' },
+      combo3: { price: Math.round((Number(productData.price) || 15000) * 3 * 0.85), units: 3, label: 'Combo 3 hộp', sub: 'Tiết kiệm' },
+      combo6: { price: Math.round((Number(productData.price) || 15000) * 6 * 0.8), units: 6, label: 'Combo 6 hộp', sub: 'Tiết kiệm nhiều' },
+      set24: { price: Math.round((Number(productData.price) || 15000) * 24 * 0.6), units: 24, label: 'Nguyên set 24 hộp', sub: 'Bóc thả ga' },
+    },
+    collection: productData.collection || 'Bộ sưu tập mới',
+    category: productData.category || 'other',
+    image: productData.image || '/images/product-capybara-display.jpg',
+    images: Array.isArray(productData.images) && productData.images.length > 0
+      ? productData.images
+      : [productData.image || '/images/product-capybara-display.jpg'],
+    stock: Number(productData.stock) >= 0 ? Number(productData.stock) : 50,
+    totalStock: Number(productData.totalStock) || Number(productData.stock) || 50,
+    badges: productData.badges || ['new'],
+    description: productData.description || 'Mô hình blindbox mới nguyên seal 100%.',
+    models: Number(productData.models) || 8,
+    secretModels: Number(productData.secretModels) || 1,
+    size: productData.size || '6-8cm',
+    material: productData.material || 'PVC an toàn',
+    brand: productData.brand || 'Bóc Là Mê',
+    reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
+    // Admin cost attributes
+    costPrice: Number(productData.costPrice) || Math.round((Number(productData.price) || 15000) * 0.45),
+    extraCost: Number(productData.extraCost) || 1000,
+  };
+
+  const existingIdx = db.customProducts.findIndex(p => p.id === newId || p.code === code);
+  if (existingIdx >= 0) {
+    db.customProducts[existingIdx] = { ...db.customProducts[existingIdx], ...newProduct };
+  } else {
+    db.customProducts.push(newProduct);
+  }
+
+  // Update inventory for this product
+  db.inventory[newId] = {
+    productId: newId,
+    stock: newProduct.stock,
+    totalStock: newProduct.totalStock,
+    movements: [{
+      type: 'inbound',
+      quantity: newProduct.stock,
+      orderId: null,
+      createdAt: new Date().toISOString(),
+    }],
+  };
+
+  writeDb(db);
+  return newProduct;
+}
+
+export function deleteCustomProduct(id) {
+  const db = readDb();
+  const numId = Number(id);
+  db.customProducts = db.customProducts.filter(p => p.id !== numId);
+  delete db.inventory[numId];
+  writeDb(db);
+  return { success: true };
+}
+
+// ===== INVENTORY =====
+export function getLocalInventory() {
+  const db = readDb();
+  return db.inventory;
+}
+
+export function updateLocalStock(productId, quantity, mode = 'add') {
+  const db = readDb();
+  const numId = Number(productId);
+  const item = db.inventory[numId] || {
+    productId: numId,
+    stock: 0,
+    totalStock: 0,
+    movements: [],
+  };
+
+  const q = Number(quantity);
+  if (mode === 'set') {
+    item.stock = q;
+    item.totalStock = Math.max(item.totalStock, q);
+  } else {
+    item.stock = item.stock + q;
+    item.totalStock = item.totalStock + q;
+  }
+
+  item.movements = item.movements || [];
+  item.movements.unshift({
+    type: mode === 'set' ? 'adjustment' : 'inbound',
+    quantity: q,
+    createdAt: new Date().toISOString(),
+  });
+  if (item.movements.length > 50) item.movements.pop();
+
+  db.inventory[numId] = item;
+  writeDb(db);
+  return item;
+}
+
+// ===== ORDERS =====
+export function getLocalOrders() {
+  const db = readDb();
+  return db.orders;
+}
+
+export function saveLocalOrder(orderData) {
+  const db = readDb();
+  const orderId = orderData.orderId || `BLM-${Date.now().toString().slice(-6)}`;
+  const newOrder = {
+    ...orderData,
+    orderId,
+    createdAt: orderData.createdAt || new Date().toISOString(),
+    status: orderData.status || 'pending',
+  };
+
+  // Deduct inventory
+  for (const item of (newOrder.items || [])) {
+    const pId = Number(item.id);
+    if (db.inventory[pId]) {
+      db.inventory[pId].stock = Math.max(0, db.inventory[pId].stock - Number(item.quantity || 1));
+      db.inventory[pId].movements = db.inventory[pId].movements || [];
+      db.inventory[pId].movements.unshift({
+        type: 'sale',
+        quantity: -Number(item.quantity || 1),
+        orderId,
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  db.orders.unshift(newOrder);
+  writeDb(db);
+  return newOrder;
+}
+
+export function updateLocalOrderStatus(orderId, newStatus) {
+  const db = readDb();
+  const order = db.orders.find(o => o.orderId === orderId);
+  if (!order) throw new Error('Không tìm thấy đơn hàng: ' + orderId);
+
+  const oldStatus = order.status;
+  order.status = newStatus;
+
+  // If cancelling, restore inventory
+  if (newStatus === 'cancelled' && oldStatus !== 'cancelled') {
+    for (const item of (order.items || [])) {
+      const pId = Number(item.id);
+      if (db.inventory[pId]) {
+        db.inventory[pId].stock += Number(item.quantity || 1);
+        db.inventory[pId].movements.unshift({
+          type: 'return',
+          quantity: Number(item.quantity || 1),
+          orderId,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  writeDb(db);
+  return order;
+}
+
+export function updateLocalOrderItems(orderId, updatedItems) {
+  const db = readDb();
+  const order = db.orders.find(o => o.orderId === orderId);
+  if (!order) throw new Error('Không tìm thấy đơn hàng: ' + orderId);
+
+  const oldItems = order.items || [];
+  
+  // Calculate inventory difference
+  const oldQtys = {};
+  for (const it of oldItems) {
+    oldQtys[it.id] = (oldQtys[it.id] || 0) + Number(it.quantity || 1);
+  }
+  const newQtys = {};
+  for (const it of updatedItems) {
+    newQtys[it.id] = (newQtys[it.id] || 0) + Number(it.quantity || 1);
+  }
+
+  // Adjust stock
+  for (const id of new Set([...Object.keys(oldQtys), ...Object.keys(newQtys)])) {
+    const diff = (newQtys[id] || 0) - (oldQtys[id] || 0);
+    const pId = Number(id);
+    if (diff !== 0 && db.inventory[pId]) {
+      db.inventory[pId].stock = Math.max(0, db.inventory[pId].stock - diff);
+      db.inventory[pId].movements.unshift({
+        type: diff > 0 ? 'sale' : 'return',
+        quantity: -diff,
+        orderId,
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  order.items = updatedItems;
+  // Recalculate total
+  const subtotal = updatedItems.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0);
+  order.total = Math.max(0, subtotal - (order.discount || 0));
+
+  writeDb(db);
+  return order;
+}

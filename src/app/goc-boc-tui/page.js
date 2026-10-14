@@ -57,84 +57,97 @@ export default function UnboxCornerPage() {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: 'var(--space-2xl)' }}>
         <div style={{ display: 'inline-block', padding: '4px 14px', background: 'rgba(255, 92, 154, 0.1)', color: 'var(--accent-pink)', fontWeight: '700', borderRadius: 'var(--radius-full)', fontSize: '13px', marginBottom: '8px' }}>
-          📸 CỘNG ĐỒNG SƯU TẦM
+          📸 FEEDBACK TÚI MÙ
         </div>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '36px', marginBottom: '8px' }}>
-          Góc Bóc Túi & Trúng Secret
+        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', marginBottom: '8px' }}>
+          Góc Bóc Túi Mù
         </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '16px', maxWidth: '640px', margin: '0 auto var(--space-lg)' }}>
-          Nơi chia sẻ niềm vui vỡ òa khi tự tay xé túi mù, bắt gặp figure chân ái và khoe những cú nổ Secret siêu phẩm!
+        <p style={{ color: 'var(--text-secondary)', fontSize: '15px', maxWidth: '580px', margin: '0 auto var(--space-lg)' }}>
+          Chia sẻ niềm vui tự tay xé túi mù và khoe những nhân vật xinh xắn bạn bóc được!
         </p>
 
         <button
           type="button"
-          className="btn btn-primary btn-lg"
+          className="btn btn-primary btn-md"
           onClick={() => setShowSubmitModal(true)}
           id="btn-open-submit-unbox"
         >
-          <span>📸</span> Gửi ảnh bóc túi nhận Voucher 20K
+          <span>📸</span> Gửi ảnh bóc túi của bạn
         </button>
       </div>
 
       {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: 'var(--space-2xl)' }}>
-        <button
-          onClick={() => setFilterTag('all')}
-          className={`btn btn-sm ${filterTag === 'all' ? 'btn-primary' : 'btn-outline'}`}
-        >
-          Tất cả khoảnh khắc ({reviewsList.length})
-        </button>
-        <button
-          onClick={() => setFilterTag('secret')}
-          className={`btn btn-sm ${filterTag === 'secret' ? 'btn-primary' : 'btn-outline'}`}
-        >
-          ✨ Trúng Secret & Hiếm
-        </button>
-        <button
-          onClick={() => setFilterTag('Mua nguyên hộp')}
-          className={`btn btn-sm ${filterTag === 'Mua nguyên hộp' ? 'btn-primary' : 'btn-outline'}`}
-        >
-          📦 Đập hộp Boxset
-        </button>
-        <button
-          onClick={() => setFilterTag('Đã mua hàng')}
-          className={`btn btn-sm ${filterTag === 'Đã mua hàng' ? 'btn-primary' : 'btn-outline'}`}
-        >
-          💬 Cảm nhận khách hàng
-        </button>
-      </div>
+      {reviewsList.length > 0 && (
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: 'var(--space-2xl)' }}>
+          <button
+            onClick={() => setFilterTag('all')}
+            className={`btn btn-sm ${filterTag === 'all' ? 'btn-primary' : 'btn-outline'}`}
+          >
+            Tất cả ({reviewsList.length})
+          </button>
+          <button
+            onClick={() => setFilterTag('secret')}
+            className={`btn btn-sm ${filterTag === 'secret' ? 'btn-primary' : 'btn-outline'}`}
+          >
+            ✨ Nhân vật hiếm
+          </button>
+          <button
+            onClick={() => setFilterTag('Đã mua hàng')}
+            className={`btn btn-sm ${filterTag === 'Đã mua hàng' ? 'btn-primary' : 'btn-outline'}`}
+          >
+            💬 Cảm nhận khách hàng
+          </button>
+        </div>
+      )}
 
       {/* Reviews Grid */}
-      <div className="unbox-grid">
-        {filteredReviews.map((rev) => (
-          <div key={rev.id} className="unbox-card" style={{ boxShadow: 'var(--shadow-sm)' }}>
-            <div className="unbox-image">
-              <Image
-                src={rev.image}
-                alt={`Ảnh bóc túi của ${rev.user}`}
-                width={360}
-                height={360}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            </div>
-            <div className="unbox-info">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong className="unbox-user">{rev.user}</strong>
-                {rev.verified && (
-                  <span style={{ fontSize: '12px', color: 'var(--accent-green)', fontWeight: '600' }}>
-                    ✓ Đã mua tại shop
-                  </span>
-                )}
+      {filteredReviews.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: 'var(--space-3xl) var(--space-md)', background: '#FFFFFF', borderRadius: 'var(--radius-xl)', maxWidth: '540px', margin: '0 auto', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ fontSize: '48px', marginBottom: '12px' }}>🎁</div>
+          <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>Góc feedback đang được cập nhật</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px', lineHeight: '1.6' }}>
+            Bọn mình sẽ sớm đăng các ảnh feedback thực tế từ các bạn đã mua túi mù tại Hà Nội. Bạn cũng có thể gửi ảnh bóc túi để xuất hiện tại đây nhé!
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setShowSubmitModal(true)}
+          >
+            Gửi ảnh & cảm nhận
+          </button>
+        </div>
+      ) : (
+        <div className="unbox-grid">
+          {filteredReviews.map((rev) => (
+            <div key={rev.id} className="unbox-card" style={{ boxShadow: 'var(--shadow-sm)' }}>
+              <div className="unbox-image">
+                <Image
+                  src={rev.image}
+                  alt={`Ảnh bóc túi của ${rev.user}`}
+                  width={360}
+                  height={360}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
               </div>
-              <div className="unbox-stars">{'★'.repeat(rev.stars)}</div>
-              <p className="unbox-desc">"{rev.text}"</p>
-              <span className={`unbox-tag ${rev.tag === 'Hình ẩn' ? 'badge-hot' : ''}`} style={{ color: rev.tag === 'Hình ẩn' ? '#FFF' : undefined }}>
-                {rev.tag}
-              </span>
+              <div className="unbox-info">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong className="unbox-user">{rev.user}</strong>
+                  {rev.verified && (
+                    <span style={{ fontSize: '12px', color: 'var(--accent-green)', fontWeight: '600' }}>
+                      ✓ Đã mua tại shop
+                    </span>
+                  )}
+                </div>
+                <div className="unbox-stars">{'★'.repeat(rev.stars)}</div>
+                <p className="unbox-desc">"{rev.text}"</p>
+                <span className="unbox-tag">
+                  {rev.tag}
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Submission Modal */}
       {showSubmitModal && (

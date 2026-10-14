@@ -45,16 +45,46 @@ export default function ProductCard({ product }) {
       )}
 
       {/* Image */}
-      <Link href={`/san-pham/${product.slug}`}>
-        <div className="product-image">
+      <Link href={`/san-pham/${product.slug}`} style={{ position: 'relative', display: 'block' }}>
+        <div className="product-image" style={{ position: 'relative' }}>
           <Image
             src={product.image}
             alt={product.name}
             width={300}
             height={300}
             loading="lazy"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: stock <= 0 ? 'grayscale(50%) opacity(0.85)' : 'none',
+              transition: 'all 0.3s ease'
+            }}
           />
+          {stock <= 0 && (
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(220, 38, 38, 0.92)',
+              color: '#FFFFFF',
+              fontWeight: '800',
+              fontSize: '13px',
+              letterSpacing: '0.5px',
+              padding: '6px 14px',
+              borderRadius: 'var(--radius-full)',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}>
+              <span>🔴</span> Tạm Hết Hàng
+            </div>
+          )}
         </div>
       </Link>
 
@@ -81,37 +111,65 @@ export default function ProductCard({ product }) {
 
         {/* Stock bar */}
         <div className="stock-bar-wrap">
-          <div className="stock-text">
-            Còn {stock}/{totalStock} {product.unit || 'hộp'}
-          </div>
+          {stock <= 0 ? (
+            <div className="stock-text" style={{ color: '#DC2626', fontWeight: '700' }}>
+              🔴 Tạm hết hàng (0/{totalStock} {product.unit || 'hộp'})
+            </div>
+          ) : (
+            <div className="stock-text">
+              Còn {stock}/{totalStock} {product.unit || 'hộp'}
+            </div>
+          )}
           <div className="stock-bar">
             <div
-              className={`stock-bar-fill ${isLow ? 'low' : ''}`}
-              style={{ width: `${stockPercent}%` }}
+              className={`stock-bar-fill ${stock <= 0 ? '' : isLow ? 'low' : ''}`}
+              style={{
+                width: `${stock <= 0 ? 0 : stockPercent}%`,
+                background: stock <= 0 ? '#DC2626' : undefined
+              }}
             />
           </div>
         </div>
 
         {/* Actions */}
         <div className="product-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handleAddToCart}
-            title="Thêm vào giỏ hàng"
-            disabled={stock <= 0}
-          >
-            🛒 Thêm
-          </button>
-          <button
-            type="button"
-            className="btn btn-buy btn-sm"
-            onClick={handleBuyNow}
-            title="Mua ngay lập tức"
-            disabled={stock <= 0}
-          >
-            ⚡ Mua ngay
-          </button>
+          {stock <= 0 ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled
+              style={{
+                width: '100%',
+                justifyContent: 'center',
+                background: '#F3F4F6',
+                color: '#9CA3AF',
+                borderColor: '#E5E7EB',
+                cursor: 'not-allowed',
+                fontWeight: '600'
+              }}
+            >
+              🚫 Tạm Hết Hàng
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleAddToCart}
+                title="Thêm vào giỏ hàng"
+              >
+                🛒 Thêm
+              </button>
+              <button
+                type="button"
+                className="btn btn-buy btn-sm"
+                onClick={handleBuyNow}
+                title="Mua ngay lập tức"
+              >
+                ⚡ Mua ngay
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,39 +1,77 @@
-<<<<<<< HEAD
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BÓC LÀ MÊ
 
-## Getting Started
+Website cửa hàng blindbox BÓC LÀ MÊ, xây dựng bằng Next.js. Dự án gồm trang sản phẩm, giỏ hàng, đặt đơn COD, tra cứu đơn, quản trị đơn hàng và tồn kho.
 
-First, run the development server:
+> **Bản thử nghiệm:** Đơn đặt trên website hiện chỉ phục vụ kiểm tra, shop chưa tiếp nhận hoặc giao hàng. Không nhập thông tin cá nhân thật. Dùng database thử nghiệm riêng; đơn thử được lưu vào database và làm giảm tồn kho.
 
-```bash
+## Chạy website trên máy tính
+
+Cần cài Node.js và Git. Mở PowerShell trong thư mục dự án rồi chạy:
+
+```powershell
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở [http://localhost:3000](http://localhost:3000). Dừng máy chủ bằng `Ctrl+C`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Để kiểm tra bản production trên máy:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run build
+npm run start
+```
 
-## Learn More
+## Database Neon
 
-To learn more about Next.js, take a look at the following resources:
+Website dùng Neon Postgres cho đơn hàng và tồn kho. Cần tạo Neon project, thiết lập biến môi trường `DATABASE_URL`, sau đó chạy tập lệnh SQL khởi tạo database.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Hướng dẫn từng bước tại [DATABASE_SETUP.md](./DATABASE_SETUP.md). Tập lệnh tạo bảng và các hàm cơ sở dữ liệu nằm ở [database/schema.sql](./database/schema.sql).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Không đưa connection string, mật khẩu hoặc tệp `.env.local` lên GitHub.** Tệp `.env*` đã được Git bỏ qua.
 
-## Deploy on Vercel
+## Biến môi trường quản trị
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Để đăng nhập quản trị, cấu hình các biến sau trong **Vercel → Project Settings → Environment Variables** (và trong `.env.local` nếu cần chạy admin trên máy):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# Boclame-website
->>>>>>> bd5e3dd2ed12522582eb066eb6ee35324ec23e66
+| Tên biến | Công dụng |
+| --- | --- |
+| `DATABASE_URL` | Connection string Neon |
+| `ADMIN_EMAIL` | Email đăng nhập quản trị |
+| `ADMIN_PASSWORD` | Mật khẩu quản trị |
+| `ADMIN_PIN` | Mã PIN gồm 4 chữ số |
+| `ADMIN_SESSION_SECRET` | Chuỗi bí mật ngẫu nhiên dùng ký phiên đăng nhập |
+
+Tự tạo `ADMIN_SESSION_SECRET` bằng PowerShell/Node.js:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Không chia sẻ các giá trị này trong mã nguồn, commit, ảnh chụp màn hình hoặc cuộc trò chuyện. Sau khi thêm hoặc đổi biến trên Vercel, hãy redeploy project.
+
+## Triển khai lên Vercel
+
+1. Đẩy mã nguồn lên nhánh `main` của GitHub.
+2. Import repository vào Vercel hoặc mở project đã kết nối.
+3. Cấu hình các biến môi trường cần thiết trong Vercel.
+4. Tạo database Neon **thử nghiệm riêng** và chạy `database/schema.sql` một lần trên SQL Editor của Neon.
+5. Kiểm tra project có kết nối đúng Neon thử nghiệm, rồi deploy/redeploy.
+
+Mỗi lần cập nhật website, chạy các lệnh sau trong PowerShell tại thư mục dự án:
+
+```powershell
+git add .
+git commit -m "Mo ta thay doi"
+git push
+```
+
+Vercel sẽ tự tạo deployment mới khi nhận commit trên nhánh đã kết nối.
+
+## Trước khi mở bán thật
+
+- Tạo database Neon Production riêng, chạy `database/schema.sql`, rồi đặt `DATABASE_URL` Production trỏ đúng database đó.
+- Xác nhận giá bán, tồn kho, phí vận chuyển, chính sách đổi trả và thông tin liên hệ.
+- Gỡ thông báo bản thử nghiệm sau khi đã sẵn sàng tiếp nhận đơn thật.
+- Thanh toán hiện hỗ trợ COD; QR, MoMo và VNPAY chưa kết nối cổng thanh toán.
+- Đơn thử cũ không được tự chuyển sang database Production.
