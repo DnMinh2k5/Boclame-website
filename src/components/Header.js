@@ -28,9 +28,15 @@ export default function Header() {
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
+      document.body.classList.add('mobile-menu-active');
     } else {
       document.body.style.overflow = '';
+      document.body.classList.remove('mobile-menu-active');
     }
+    return () => {
+      document.body.style.overflow = '';
+      document.body.classList.remove('mobile-menu-active');
+    };
   }, [mobileMenuOpen]);
 
   const searchResults = searchQuery.trim()
@@ -188,15 +194,31 @@ export default function Header() {
       <div
         className={`mobile-menu-overlay ${mobileMenuOpen ? 'open' : ''}`}
         onClick={() => setMobileMenuOpen(false)}
+        aria-hidden="true"
       />
       <div className={`mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
-        <button
-          className="mobile-menu-close"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-label="Đóng menu"
-        >
-          ×
-        </button>
+        <div className="mobile-menu-topbar">
+          <div className="mobile-menu-brand">
+            <Image
+              src="/images/logo-icon.png"
+              alt="Bóc Là Mê Logo"
+              width={28}
+              height={28}
+              style={{ objectFit: 'contain', borderRadius: '8px' }}
+            />
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: '800', color: 'var(--cta-primary)', fontSize: '18px' }}>
+              BÓC LÀ MÊ
+            </span>
+          </div>
+          <button
+            type="button"
+            className="mobile-menu-close"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Đóng menu"
+          >
+            ✕
+          </button>
+        </div>
 
         {/* User Card in Mobile Menu */}
         {user ? (
