@@ -54,9 +54,10 @@ export async function POST(request) {
       : 0;
   const total = Math.max(0, subtotal - discount);
 
+  const paymentMethod = ['cod', 'qr'].includes(body.paymentMethod) ? body.paymentMethod : 'cod';
   const payload = {
     customer: { fullName, phone, email, address, province, note: String(customer.note || '').trim() },
-    paymentMethod: 'cod',
+    paymentMethod,
     shippingMethod,
     shippingFee,
     discount,

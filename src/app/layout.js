@@ -6,6 +6,8 @@ import Header from '@/components/Header';
 import CartDrawer from '@/components/CartDrawer';
 import Footer from '@/components/Footer';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import FloatingChat from '@/components/FloatingChat';
+import Analytics from '@/components/Analytics';
 
 export const metadata = {
   title: 'BÓC LÀ MÊ – Túi Mù Blind Box Mini Giá Rẻ Hà Nội',
@@ -53,8 +55,10 @@ export default function RootLayout({ children }) {
                 </main>
                 <Footer />
                 <CartDrawer />
+                <FloatingChat />
                 <MobileBottomNav />
               </div>
+              <Analytics />
             </CartProvider>
           </InventoryProvider>
         </AuthProvider>

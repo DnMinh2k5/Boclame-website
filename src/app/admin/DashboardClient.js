@@ -1602,8 +1602,15 @@ function AdminDashboardContent({ products }) {
                           }}
                         >
                           <td style={{ padding: '14px' }}>
-                            <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '14px' }}>
-                              {ord.orderId}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '14px' }}>
+                                {ord.orderId}
+                              </span>
+                              {ord.paymentMethod === 'qr' ? (
+                                <span style={{ fontSize: '10px', background: '#EDE9FE', color: '#6D28D9', padding: '1px 6px', borderRadius: '4px', fontWeight: '800' }}>VietQR</span>
+                              ) : (
+                                <span style={{ fontSize: '10px', background: '#ECFDF5', color: '#047857', padding: '1px 6px', borderRadius: '4px', fontWeight: '700' }}>COD</span>
+                              )}
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                               {ord.createdAt}
@@ -1717,7 +1724,7 @@ function AdminDashboardContent({ products }) {
                     Chi Tiết Lợi Nhuận Đơn: <span style={{ color: 'var(--cta-primary)' }}>{selectedOrder.orderId}</span>
                   </h3>
                   <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    Khách: <strong>{selectedOrder.customer?.fullName}</strong> (SĐT: {selectedOrder.customer?.phone}) • Ngày: {selectedOrder.createdAt}
+                    Khách: <strong>{selectedOrder.customer?.fullName}</strong> (SĐT: {selectedOrder.customer?.phone}) • Ngày: {selectedOrder.createdAt} • Thanh toán: <strong style={{ color: selectedOrder.paymentMethod === 'qr' ? 'var(--cta-primary)' : 'inherit' }}>{selectedOrder.paymentMethod === 'qr' ? '💳 VietQR Ngân hàng' : '💵 COD'}</strong>
                   </div>
                 </div>
                 <button

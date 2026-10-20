@@ -3505,3 +3505,35 @@ body {
   color: var(--cta-primary);
 }
 
+/* ===== Floating Messenger & Support Chat Widget ===== */
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.floating-chat-btn:hover {
+  transform: scale(1.08);
+}
+
+.floating-chat-btn:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 768px) {
+  .floating-chat-trigger-wrap {
+    bottom: 78px !important;
+    right: 16px !important;
+  }
+  .floating-chat-popup {
+    bottom: 146px !important;
+    right: 16px !important;
+  }
+}
+
+

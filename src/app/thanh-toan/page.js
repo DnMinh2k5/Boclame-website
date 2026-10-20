@@ -7,6 +7,14 @@ import { useCart } from '@/context/CartContext';
 import { useInventory } from '@/context/InventoryContext';
 import { formatPrice } from '@/data/products';
 
+const BANK_INFO = {
+  bankId: 'MB',
+  bankName: 'MB Bank (Quân Đội)',
+  accountNo: '0348888999',
+  accountName: 'BOC LA ME',
+  accountDisplayName: 'BÓC LÀ MÊ - SHOP HỘP MÙ',
+};
+
 export default function CheckoutPage() {
   const { items, totalPrice, removeItem, updateQuantity, clearCart } = useCart();
   const { refreshInventory } = useInventory();
@@ -31,6 +39,15 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderCompleted, setOrderCompleted] = useState(null);
   const [submitError, setSubmitError] = useState('');
+  const [copiedKey, setCopiedKey] = useState('');
+
+  const handleCopy = (text, key) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(''), 2000);
+    }
+  };
 
   const shippingCost = 0; // Luôn miễn phí vận chuyển tại Hà Nội
   const discount = appliedCoupon === 'BOCLAME10'
@@ -84,6 +101,7 @@ export default function CheckoutPage() {
           customer: formData,
           items: items.map((item) => ({ id: item.id, quantity: item.quantity })),
           shippingMethod,
+          paymentMethod,
           couponCode: appliedCoupon,
         }),
       });
@@ -101,6 +119,11 @@ export default function CheckoutPage() {
 
   // If order completed successfully
   if (orderCompleted) {
+    const isQr = orderCompleted.paymentMethod === 'qr';
+    const qrUrl = isQr
+      ? `https://img.vietqr.io/image/${BANK_INFO.bankId}-${BANK_INFO.accountNo}-compact2.png?amount=${orderCompleted.total}&addInfo=${encodeURIComponent(orderCompleted.orderId)}&accountName=${encodeURIComponent(BANK_INFO.accountName)}`
+      : null;
+
     return (
       <div className="container" style={{ padding: 'var(--space-4xl) var(--space-md)', maxWidth: '680px' }}>
         <div style={{
@@ -129,8 +152,113 @@ export default function CheckoutPage() {
             Đặt Hàng Thành Công!
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '15px', marginBottom: 'var(--space-xl)' }}>
-            Cảm ơn bạn đã tin tưởng <strong>BÓC LÀ MÊ</strong>! Túi mù của bạn đang được chuyển đến khâu đóng gói bọc chống sốc.
+            Cảm ơn bạn đã tin tưởng <strong>BÓC LÀ MÊ</strong>! {isQr ? 'Vui lòng hoàn tất chuyển khoản bên dưới để shop đóng gói bọc chống sốc gửi ngay nhé.' : 'Túi mù của bạn đang được chuyển đến khâu đóng gói bọc chống sốc.'}
           </p>
+
+          {/* QR Transfer Box if customer selected QR */}
+          {isQr && (
+            <div style={{
+              background: '#FAF5FF',
+              border: '2px solid #E9D5FF',
+              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-lg)',
+              marginBottom: 'var(--space-xl)',
+              textAlign: 'center',
+            }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(124, 58, 237, 0.1)', color: 'var(--cta-primary)', padding: '5px 14px', borderRadius: '20px', fontWeight: '800', fontSize: '13px', marginBottom: '12px' }}>
+                <span>⚡ QUÉT MÃ VIETQR THANH TOÁN 24/7</span>
+              </div>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: '16px', lineHeight: 1.5 }}>
+                Mở App ngân hàng bất kỳ để quét mã. Số tiền và mã đơn hàng đã được điền sẵn chính xác!
+              </p>
+
+              {/* QR Image */}
+              <div style={{
+                display: 'inline-block',
+                background: '#FFFFFF',
+                padding: '12px',
+                borderRadius: '16px',
+                boxShadow: '0 8px 24px rgba(124, 58, 237, 0.12)',
+                marginBottom: '16px',
+                border: '1px solid #E2E8F0',
+              }}>
+                <Image
+                  src={qrUrl}
+                  alt="Mã VietQR thanh toán Bóc Là Mê"
+                  width={240}
+                  height={240}
+                  style={{ width: '220px', height: '220px', objectFit: 'contain' }}
+                  unoptimized
+                />
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px', fontWeight: '600' }}>
+                  Napas 247 • Chuyển tiền không mất phí
+                </div>
+              </div>
+
+              {/* Bank Account Details Table */}
+              <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '14px', border: '1px solid #E2E8F0', textAlign: 'left', maxWidth: '420px', margin: '0 auto 16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px dashed #E2E8F0' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Ngân hàng:</span>
+                  <strong style={{ fontSize: '13px' }}>{BANK_INFO.bankName}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px dashed #E2E8F0' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Chủ tài khoản:</span>
+                  <strong style={{ fontSize: '13px', color: 'var(--cta-primary)' }}>{BANK_INFO.accountDisplayName}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px dashed #E2E8F0' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Số tài khoản:</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <strong style={{ fontSize: '14px', letterSpacing: '0.5px' }}>{BANK_INFO.accountNo}</strong>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(BANK_INFO.accountNo, 'stk')}
+                      style={{ fontSize: '11px', background: 'var(--bg-primary)', border: '1px solid var(--border-medium)', padding: '2px 8px', borderRadius: '4px', cursor: 'pointer', fontWeight: '600' }}
+                    >
+                      {copiedKey === 'stk' ? '✓ Đã chép' : 'Sao chép'}
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px dashed #E2E8F0' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Số tiền:</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <strong style={{ fontSize: '15px', color: 'var(--accent-pink)' }}>{formatPrice(orderCompleted.total)}</strong>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(String(orderCompleted.total), 'amount')}
+                      style={{ fontSize: '11px', background: 'var(--bg-primary)', border: '1px solid var(--border-medium)', padding: '2px 8px', borderRadius: '4px', cursor: 'pointer', fontWeight: '600' }}
+                    >
+                      {copiedKey === 'amount' ? '✓ Đã chép' : 'Sao chép'}
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Nội dung CK:</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <strong style={{ fontSize: '14px', color: 'var(--accent-green)', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>{orderCompleted.orderId}</strong>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(orderCompleted.orderId, 'code')}
+                      style={{ fontSize: '11px', background: 'var(--bg-primary)', border: '1px solid var(--border-medium)', padding: '2px 8px', borderRadius: '4px', cursor: 'pointer', fontWeight: '600' }}
+                    >
+                      {copiedKey === 'code' ? '✓ Đã chép' : 'Sao chép'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <a
+                  href={`https://m.me/61595107913027?text=${encodeURIComponent(`Chào shop, mình vừa chuyển khoản đơn hàng ${orderCompleted.orderId} (${formatPrice(orderCompleted.total)}). Shop kiểm tra giúp mình nhé!`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                  style={{ background: '#006AFF', color: '#FFF', borderColor: '#006AFF', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700' }}
+                >
+                  💬 Nhắn tin báo shop qua Messenger
+                </a>
+              </div>
+            </div>
+          )}
 
           <div style={{ background: 'var(--bg-primary)', padding: 'var(--space-lg)', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-xl)', textAlign: 'left' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
@@ -147,12 +275,12 @@ export default function CheckoutPage() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ color: 'var(--text-muted)' }}>Hình thức thanh toán:</span>
-              <span>
+              <strong style={{ color: isQr ? 'var(--cta-primary)' : 'var(--text-primary)' }}>
                 {orderCompleted.paymentMethod === 'cod' && 'Thanh toán khi nhận hàng (COD)'}
-                {orderCompleted.paymentMethod === 'qr' && 'Chuyển khoản QR ngân hàng'}
+                {orderCompleted.paymentMethod === 'qr' && 'Chuyển khoản VietQR ngân hàng'}
                 {orderCompleted.paymentMethod === 'momo' && 'Ví điện tử MoMo'}
                 {orderCompleted.paymentMethod === 'vnpay' && 'Cổng thanh toán VNPAY'}
-              </span>
+              </strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-medium)', paddingTop: '8px', marginTop: '8px' }}>
               <span style={{ fontWeight: '700' }}>Tổng thanh toán:</span>
@@ -333,14 +461,15 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
-              <label className={`payment-method ${paymentMethod === 'qr' ? 'selected' : ''}`} style={{ opacity: 0.6 }}>
+              <label className={`payment-method ${paymentMethod === 'qr' ? 'selected' : ''}`} style={{ cursor: 'pointer' }}>
                 <input
                   type="radio"
                   name="payment"
                   value="qr"
-                  disabled
+                  checked={paymentMethod === 'qr'}
+                  onChange={() => setPaymentMethod('qr')}
                 />
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.1)', color: 'var(--cta-primary)' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="3" y="3" width="7" height="7" />
                     <rect x="14" y="3" width="7" height="7" />
@@ -348,9 +477,12 @@ export default function CheckoutPage() {
                     <rect x="3" y="14" width="7" height="7" />
                   </svg>
                 </div>
-                <div>
-                  <div className="payment-method-name">Chuyển khoản QR ngân hàng · Sắp mở</div>
-                  <div className="payment-method-desc">Khả dụng khi shop hoàn tất kết nối cổng thanh toán tự động</div>
+                <div style={{ flex: 1 }}>
+                  <div className="payment-method-name" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span>Chuyển khoản VietQR Ngân hàng</span>
+                    <span style={{ fontSize: '11px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--accent-green)', padding: '2px 8px', borderRadius: '4px', fontWeight: '800' }}>Khuyên dùng • Miễn phí 24/7</span>
+                  </div>
+                  <div className="payment-method-desc">Quét mã QR qua app ngân hàng bất kỳ (MB, VCB, Techcombank, MoMo...). Điền sẵn số tiền & mã đơn</div>
                 </div>
               </label>
 
