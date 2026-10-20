@@ -3536,4 +3536,57 @@ body {
   }
 }
 
+/* ===== Cross-Device Responsive & Touch Optimization (iPhone, Samsung, Tablet, Laptop) ===== */
+
+/* 1. Loại bỏ viền xanh khó chịu khi bấm trên điện thoại Samsung / Android */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 2. Chống tự động zoom vào trang trên iPhone Safari khi bấm gõ form */
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="number"],
+  input[type="password"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Khớp vùng an toàn viền dưới đáy iPhone (Home bar indicator) */
+  .mobile-buy-bar {
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
+  }
+}
+
+/* 3. Tối ưu giỏ hàng khi ẩn/hiện thanh địa chỉ trình duyệt trên Mobile (Dynamic Viewport Height) */
+.cart-drawer {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* 4. Tối ưu máy tính bảng (iPad / Galaxy Tab: 768px - 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: var(--space-md) !important;
+  }
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .container {
+    padding: 0 var(--space-lg) !important;
+  }
+}
+
+/* 5. Tối ưu PC & Laptop (> 1024px) */
+@media (min-width: 1025px) {
+  .product-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+}
+
+
 
