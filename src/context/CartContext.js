@@ -47,6 +47,13 @@ export function CartProvider({ children }) {
       }
       return [...prev, { ...product, quantity }];
     });
+    try {
+      fetch('/api/analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventName: 'add_to_cart' }),
+      }).catch(() => {});
+    } catch {}
     setIsOpen(true);
   }, []);
 

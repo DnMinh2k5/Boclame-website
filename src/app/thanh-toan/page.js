@@ -112,6 +112,13 @@ export default function CheckoutPage() {
       clearCart();
       refreshInventory();
       setOrderCompleted(result.order);
+      try {
+        fetch('/api/analytics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventName: 'purchase' }),
+        }).catch(() => {});
+      } catch {}
     } catch (error) {
       setSubmitError(error.message || 'Có lỗi khi gửi đơn. Vui lòng thử lại.');
     } finally {
