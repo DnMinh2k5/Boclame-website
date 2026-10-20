@@ -122,7 +122,7 @@ export default function PolicyPage() {
 
         <div style={{ textAlign: 'center', paddingTop: 'var(--space-md)', borderTop: '1px solid var(--border-light)' }}>
           <p style={{ color: 'var(--text-muted)', marginBottom: 'var(--space-md)', fontSize: '14px' }}>
-            Mọi thắc mắc cần giải đáp, đừng ngần ngại liên hệ với chúng tôi qua Zalo hoặc Hotline 1900 6868.
+            Mọi thắc mắc cần giải đáp, đừng ngần ngại liên hệ với chúng tôi qua Zalo hoặc Hotline <strong style={{ color: 'var(--cta-primary)' }}>0335 677 228</strong>.
           </p>
           <Link href="/san-pham" className="btn btn-primary">
             Quay lại mua sắm ngay

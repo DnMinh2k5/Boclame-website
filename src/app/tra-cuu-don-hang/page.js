@@ -219,7 +219,7 @@ function TrackingContent() {
 
           {/* Assistance */}
           <div style={{ marginTop: 'var(--space-xl)', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)' }}>
-            Cần hỗ trợ thay đổi địa chỉ hoặc giờ nhận hàng? Liên hệ Hotline <strong style={{ color: 'var(--cta-primary)' }}>0968 123 456</strong> hoặc <a href="https://m.me/61595107913027" target="_blank" rel="noopener noreferrer" style={{ color: '#006AFF', fontWeight: '700', textDecoration: 'underline' }}>Chat Messenger với shop</a>.
+            Cần hỗ trợ thay đổi địa chỉ hoặc giờ nhận hàng? Liên hệ Hotline/Zalo <strong style={{ color: 'var(--cta-primary)' }}>0335 677 228</strong> hoặc <a href="https://m.me/61595107913027" target="_blank" rel="noopener noreferrer" style={{ color: '#006AFF', fontWeight: '700', textDecoration: 'underline' }}>Chat Messenger với shop</a>.
           </div>
         </div>
       )}

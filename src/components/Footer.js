@@ -68,6 +68,10 @@ export default function Footer() {
             </div>
             <div className="footer-contact-item">
               <span className="footer-dot">•</span>
+              <a href="tel:0335677228">Hotline / Zalo: <strong>0335 677 228</strong></a>
+            </div>
+            <div className="footer-contact-item">
+              <span className="footer-dot">•</span>
               <a href="mailto:boclame@gmail.com">boclame@gmail.com</a>
             </div>
             <div className="footer-contact-item">

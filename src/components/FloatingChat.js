@@ -8,8 +8,8 @@ export default function FloatingChat() {
   // ID Fanpage Bóc Là Mê trên Facebook
   const PAGE_ID = '61595107913027';
   const MESSENGER_URL = `https://m.me/${PAGE_ID}`;
-  const ZALO_PHONE = '0968123456';
-  const HOTLINE = '0968 123 456';
+  const ZALO_PHONE = '0335677228';
+  const HOTLINE = '0335 677 228';
 
   return (
     <>
