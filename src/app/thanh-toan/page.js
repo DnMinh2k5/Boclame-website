@@ -8,11 +8,12 @@ import { useInventory } from '@/context/InventoryContext';
 import { formatPrice } from '@/data/products';
 
 const BANK_INFO = {
-  bankId: 'MB',
-  bankName: 'MB Bank (Quân Đội)',
-  accountNo: '0348888999',
-  accountName: 'BOC LA ME',
-  accountDisplayName: 'BÓC LÀ MÊ - SHOP HỘP MÙ',
+  bankId: 'TPB',
+  bankName: 'TPBank (Ngân hàng TMCP Tiên Phong)',
+  accountNo: '00001210180',
+  accountName: 'HOANG CHI PHUOC',
+  accountDisplayName: 'HOANG CHI PHUOC',
+  staticQrImage: '/images/qr-thanh-toan.jpg',
 };
 
 export default function CheckoutPage() {
@@ -40,6 +41,7 @@ export default function CheckoutPage() {
   const [orderCompleted, setOrderCompleted] = useState(null);
   const [submitError, setSubmitError] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
+  const [qrViewMode, setQrViewMode] = useState('dynamic'); // 'dynamic' | 'static'
 
   const handleCopy = (text, key) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -166,32 +168,82 @@ export default function CheckoutPage() {
               textAlign: 'center',
             }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(124, 58, 237, 0.1)', color: 'var(--cta-primary)', padding: '5px 14px', borderRadius: '20px', fontWeight: '800', fontSize: '13px', marginBottom: '12px' }}>
-                <span>⚡ QUÉT MÃ VIETQR THANH TOÁN 24/7</span>
+                <span>⚡ QUÉT MÃ VIETQR TPBANK THANH TOÁN 24/7</span>
               </div>
-              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: '16px', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: '14px', lineHeight: 1.5 }}>
                 Mở App ngân hàng bất kỳ để quét mã. Số tiền và mã đơn hàng đã được điền sẵn chính xác!
               </p>
 
-              {/* QR Image */}
+              {/* Mode Switcher: Dynamic VietQR or Original TPBank Card */}
+              <div style={{ display: 'inline-flex', background: '#EDE9FE', padding: '4px', borderRadius: '10px', gap: '4px', marginBottom: '14px', maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setQrViewMode('dynamic')}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: '700',
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: qrViewMode === 'dynamic' ? '#FFFFFF' : 'transparent',
+                    color: qrViewMode === 'dynamic' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+                    boxShadow: qrViewMode === 'dynamic' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  ⚡ QR Tự Điền Tiền ({formatPrice(orderCompleted.total)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrViewMode('static')}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: '700',
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: qrViewMode === 'static' ? '#FFFFFF' : 'transparent',
+                    color: qrViewMode === 'static' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+                    boxShadow: qrViewMode === 'static' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  📷 Thẻ QR Gốc TPBank
+                </button>
+              </div>
+
+              {/* QR Image Display */}
               <div style={{
                 display: 'inline-block',
                 background: '#FFFFFF',
-                padding: '12px',
+                padding: '14px',
                 borderRadius: '16px',
                 boxShadow: '0 8px 24px rgba(124, 58, 237, 0.12)',
                 marginBottom: '16px',
                 border: '1px solid #E2E8F0',
+                maxWidth: '100%',
               }}>
                 <Image
-                  src={qrUrl}
-                  alt="Mã VietQR thanh toán Bóc Là Mê"
-                  width={240}
-                  height={240}
-                  style={{ width: '220px', height: '220px', objectFit: 'contain' }}
+                  src={qrViewMode === 'dynamic' ? qrUrl : BANK_INFO.staticQrImage}
+                  alt="Mã VietQR TPBank - HOANG CHI PHUOC"
+                  width={260}
+                  height={qrViewMode === 'dynamic' ? 260 : 380}
+                  style={{
+                    width: qrViewMode === 'dynamic' ? '230px' : '230px',
+                    height: 'auto',
+                    maxHeight: '380px',
+                    objectFit: 'contain',
+                    borderRadius: '8px',
+                    margin: '0 auto',
+                  }}
                   unoptimized
                 />
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px', fontWeight: '600' }}>
-                  Napas 247 • Chuyển tiền không mất phí
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', fontWeight: '600' }}>
+                  {qrViewMode === 'dynamic'
+                    ? 'Napas 247 • Tự động điền số tiền & mã đơn'
+                    : 'Thẻ QR chính thức • TPBank HOANG CHI PHUOC'}
                 </div>
               </div>
 
@@ -482,7 +534,7 @@ export default function CheckoutPage() {
                     <span>Chuyển khoản VietQR Ngân hàng</span>
                     <span style={{ fontSize: '11px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--accent-green)', padding: '2px 8px', borderRadius: '4px', fontWeight: '800' }}>Khuyên dùng • Miễn phí 24/7</span>
                   </div>
-                  <div className="payment-method-desc">Quét mã QR qua app ngân hàng bất kỳ (MB, VCB, Techcombank, MoMo...). Điền sẵn số tiền & mã đơn</div>
+                  <div className="payment-method-desc">Quét mã QR qua app ngân hàng bất kỳ (TPBank, MB, VCB, Techcombank, MoMo...). Điền sẵn số tiền & mã đơn</div>
                 </div>
               </label>
 
