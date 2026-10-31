@@ -12,7 +12,7 @@ import ProductCard from '@/components/ProductCard';
 export default function ProductDetailPage({ params }) {
   const unwrappedParams = use(params);
   const router = useRouter();
-  const { addItem } = useCart();
+  const { addItem, closeCart } = useCart();
   const { stockByProduct } = useInventory();
 
   // Find product by slug or default to first product
@@ -37,7 +37,7 @@ export default function ProductDetailPage({ params }) {
     return product.packPricing?.[packOption]?.units || 1;
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (openDrawer = true) => {
     const unitsPerPack = getPackUnits();
     if (stock <= 0 || quantity * unitsPerPack > stock) {
       alert(stock <= 0 ? 'Sản phẩm hiện đã hết hàng.' : `Kho hiện chỉ còn ${stock} ${product.unit || 'hộp'}. Vui lòng giảm số lượng.`);
@@ -60,11 +60,12 @@ export default function ProductDetailPage({ params }) {
       unitsPerPack,
       stock,
     };
-    addItem(itemToAdd, quantity);
+    addItem(itemToAdd, quantity, openDrawer);
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
+    handleAddToCart(false);
+    closeCart();
     router.push('/thanh-toan');
   };
 
@@ -248,41 +249,98 @@ export default function ProductDetailPage({ params }) {
               <label style={{ display: 'block', fontWeight: '700', fontSize: '14px', marginBottom: '8px' }}>
                 Chọn quy cách mua:
               </label>
-              <div className="buy-type-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+              <div className="buy-type-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                 <div
                   className={`buy-type-tab ${packOption === 'single' ? 'active' : ''}`}
                   onClick={() => setPackOption('single')}
-                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'single' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'single' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
+                  style={{
+                    cursor: 'pointer',
+                    padding: '12px 14px',
+                    border: '2px solid',
+                    borderColor: packOption === 'single' ? 'var(--cta-primary)' : 'var(--border-light)',
+                    borderRadius: 'var(--radius-md)',
+                    background: packOption === 'single' ? '#FAF5FF' : '#FFF',
+                    transition: 'all 0.2s ease',
+                    boxShadow: packOption === 'single' ? '0 2px 8px rgba(124, 58, 237, 0.12)' : 'none',
+                  }}
                 >
-                  <div style={{ fontWeight: '700', fontSize: '14px' }}>1 Hộp lẻ</div>
+                  <div style={{ fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>1 Hộp lẻ</span>
+                    {packOption === 'single' && <span style={{ color: 'var(--cta-primary)', fontSize: '13px', fontWeight: '800' }}>✓</span>}
+                  </div>
                   <small style={{ color: 'var(--text-muted)' }}>{formatPrice(product.packPricing?.single?.price || product.price)}</small>
                 </div>
 
                 <div
                   className={`buy-type-tab ${packOption === 'combo3' ? 'active' : ''}`}
                   onClick={() => setPackOption('combo3')}
-                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'combo3' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'combo3' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
+                  style={{
+                    cursor: 'pointer',
+                    padding: '12px 14px',
+                    border: '2px solid',
+                    borderColor: packOption === 'combo3' ? 'var(--cta-primary)' : 'var(--border-light)',
+                    borderRadius: 'var(--radius-md)',
+                    background: packOption === 'combo3' ? '#FAF5FF' : '#FFF',
+                    transition: 'all 0.2s ease',
+                    boxShadow: packOption === 'combo3' ? '0 2px 8px rgba(124, 58, 237, 0.12)' : 'none',
+                  }}
                 >
-                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Combo 3 Hộp</div>
-                  <small style={{ color: 'var(--accent-pink)', fontWeight: '700' }}>{formatPrice(product.packPricing?.combo3?.price || product.price * 3)}</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>Combo 3 Hộp</span>
+                    <span style={{ fontSize: '10.5px', background: '#FEE2E2', color: '#DC2626', padding: '1px 6px', borderRadius: '4px', fontWeight: '800' }}>-15%</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <small style={{ color: 'var(--accent-pink)', fontWeight: '800' }}>{formatPrice(product.packPricing?.combo3?.price || Math.round(product.price * 3 * 0.85))}</small>
+                    {packOption === 'combo3' && <span style={{ color: 'var(--cta-primary)', fontSize: '13px', fontWeight: '800' }}>✓</span>}
+                  </div>
                 </div>
 
                 <div
                   className={`buy-type-tab ${packOption === 'combo6' ? 'active' : ''}`}
                   onClick={() => setPackOption('combo6')}
-                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'combo6' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'combo6' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
+                  style={{
+                    cursor: 'pointer',
+                    padding: '12px 14px',
+                    border: '2px solid',
+                    borderColor: packOption === 'combo6' ? 'var(--cta-primary)' : 'var(--border-light)',
+                    borderRadius: 'var(--radius-md)',
+                    background: packOption === 'combo6' ? '#FAF5FF' : '#FFF',
+                    transition: 'all 0.2s ease',
+                    boxShadow: packOption === 'combo6' ? '0 2px 8px rgba(124, 58, 237, 0.12)' : 'none',
+                  }}
                 >
-                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Combo 6 Hộp</div>
-                  <small style={{ color: 'var(--cta-primary)', fontWeight: '700' }}>{formatPrice(product.packPricing?.combo6?.price || product.price * 6)}</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>Combo 6 Hộp</span>
+                    <span style={{ fontSize: '10.5px', background: '#EDE9FE', color: 'var(--cta-primary)', padding: '1px 6px', borderRadius: '4px', fontWeight: '800' }}>-20% BÁN CHẠY</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <small style={{ color: 'var(--cta-primary)', fontWeight: '800' }}>{formatPrice(product.packPricing?.combo6?.price || Math.round(product.price * 6 * 0.8))}</small>
+                    {packOption === 'combo6' && <span style={{ color: 'var(--cta-primary)', fontSize: '13px', fontWeight: '800' }}>✓</span>}
+                  </div>
                 </div>
 
                 <div
                   className={`buy-type-tab ${packOption === 'set24' ? 'active' : ''}`}
                   onClick={() => setPackOption('set24')}
-                  style={{ cursor: 'pointer', padding: '10px', border: '1.5px solid', borderColor: packOption === 'set24' ? 'var(--cta-primary)' : 'var(--border-light)', borderRadius: 'var(--radius-md)', background: packOption === 'set24' ? 'rgba(124, 58, 237, 0.06)' : '#FFF' }}
+                  style={{
+                    cursor: 'pointer',
+                    padding: '12px 14px',
+                    border: '2px solid',
+                    borderColor: packOption === 'set24' ? 'var(--accent-green)' : 'var(--border-light)',
+                    borderRadius: 'var(--radius-md)',
+                    background: packOption === 'set24' ? '#F0FDF4' : '#FFF',
+                    transition: 'all 0.2s ease',
+                    boxShadow: packOption === 'set24' ? '0 2px 8px rgba(16, 185, 129, 0.15)' : 'none',
+                  }}
                 >
-                  <div style={{ fontWeight: '700', fontSize: '14px' }}>Nguyên Set 24 Hộp</div>
-                  <small style={{ color: 'var(--accent-green)', fontWeight: '700' }}>{formatPrice(product.packPricing?.set24?.price || product.price * 24)}</small>
+                  <div style={{ fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>Nguyên Set 24</span>
+                    <span style={{ fontSize: '10.5px', background: '#DCFCE7', color: 'var(--accent-green)', padding: '1px 6px', borderRadius: '4px', fontWeight: '800' }}>-40% GIÁ SỈ</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <small style={{ color: 'var(--accent-green)', fontWeight: '800' }}>{formatPrice(product.packPricing?.set24?.price || Math.round(product.price * 24 * 0.6))}</small>
+                    {packOption === 'set24' && <span style={{ color: 'var(--accent-green)', fontSize: '13px', fontWeight: '800' }}>✓</span>}
+                  </div>
                 </div>
               </div>
             </div>

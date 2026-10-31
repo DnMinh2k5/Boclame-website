@@ -17,6 +17,8 @@
   --cta-primary: #7C3AED;
   --cta-primary-hover: #6D28D9;
   --cta-primary-text: #FFFFFF;
+  --primary: var(--cta-primary);
+  --primary-hover: var(--cta-primary-hover);
   --accent-pink: #EC4899;
   --accent-yellow: #F59E0B;
   --accent-green: #10B981;

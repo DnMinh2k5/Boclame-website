@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
@@ -17,8 +17,12 @@ const BANK_INFO = {
 };
 
 export default function CheckoutPage() {
-  const { items, totalPrice, removeItem, updateQuantity, clearCart } = useCart();
+  const { items, totalPrice, removeItem, updateQuantity, clearCart, closeCart } = useCart();
   const { refreshInventory } = useInventory();
+
+  useEffect(() => {
+    closeCart();
+  }, [closeCart]);
 
   // Form fields
   const [formData, setFormData] = useState({

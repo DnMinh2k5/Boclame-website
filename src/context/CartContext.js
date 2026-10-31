@@ -35,7 +35,7 @@ export function CartProvider({ children }) {
     }
   }, [items, cartReady]);
 
-  const addItem = useCallback((product, quantity = 1) => {
+  const addItem = useCallback((product, quantity = 1, openDrawer = true) => {
     setItems(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) {
@@ -54,7 +54,9 @@ export function CartProvider({ children }) {
         body: JSON.stringify({ eventName: 'add_to_cart' }),
       }).catch(() => {});
     } catch {}
-    setIsOpen(true);
+    if (openDrawer) {
+      setIsOpen(true);
+    }
   }, []);
 
   const removeItem = useCallback((productId) => {

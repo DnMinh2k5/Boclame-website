@@ -7,7 +7,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   const orderId = (url.searchParams.get('code') || '').trim().toUpperCase();
   const phone = (url.searchParams.get('phone') || '').replace(/\D/g, '');
-  if (!/^BLM-\d{6}$/.test(orderId) || !/^\d{10}$/.test(phone)) {
+  if (!/^BLM-\d{5,10}$/i.test(orderId) || !/^\d{10}$/.test(phone)) {
     return NextResponse.json({ message: 'Mã đơn hoặc số điện thoại không hợp lệ.' }, { status: 400 });
   }
 

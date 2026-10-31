@@ -9,7 +9,7 @@ import { formatPrice, badgeLabels, badgeClasses } from '@/data/products';
 
 export default function ProductCard({ product }) {
   const router = useRouter();
-  const { addItem } = useCart();
+  const { addItem, closeCart } = useCart();
   const { stockByProduct } = useInventory();
   const stock = stockByProduct[product.id]?.stock ?? product.stock;
   const totalStock = stockByProduct[product.id]?.totalStock ?? product.totalStock;
@@ -20,14 +20,15 @@ export default function ProductCard({ product }) {
     e.preventDefault();
     e.stopPropagation();
     if (stock <= 0) return;
-    addItem({ ...product, stock, totalStock });
+    addItem({ ...product, stock, totalStock }, 1, true);
   };
 
   const handleBuyNow = (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (stock <= 0) return;
-    addItem({ ...product, stock, totalStock });
+    addItem({ ...product, stock, totalStock }, 1, false);
+    closeCart();
     router.push('/thanh-toan');
   };
 
