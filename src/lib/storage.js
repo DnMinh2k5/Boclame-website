@@ -271,13 +271,15 @@ export function saveLocalOrder(orderData) {
 
   // Deduct inventory
   for (const item of (newOrder.items || [])) {
-    const pId = Number(item.id);
+    const rawId = item.productId || (typeof item.id === 'string' && item.id.includes('-') ? item.id.split('-')[0] : item.id);
+    const pId = Number(rawId);
+    const unitsDeducted = Number(item.unitsDeducted || (item.unitsPerPack ? item.unitsPerPack * item.quantity : item.quantity) || 1);
     if (db.inventory[pId]) {
-      db.inventory[pId].stock = Math.max(0, db.inventory[pId].stock - Number(item.quantity || 1));
+      db.inventory[pId].stock = Math.max(0, db.inventory[pId].stock - unitsDeducted);
       db.inventory[pId].movements = db.inventory[pId].movements || [];
       db.inventory[pId].movements.unshift({
         type: 'sale',
-        quantity: -Number(item.quantity || 1),
+        quantity: -unitsDeducted,
         orderId,
         createdAt: new Date().toISOString(),
       });
@@ -300,12 +302,14 @@ export function updateLocalOrderStatus(orderId, newStatus) {
   // If cancelling, restore inventory
   if (newStatus === 'cancelled' && oldStatus !== 'cancelled') {
     for (const item of (order.items || [])) {
-      const pId = Number(item.id);
+      const rawId = item.productId || (typeof item.id === 'string' && item.id.includes('-') ? item.id.split('-')[0] : item.id);
+      const pId = Number(rawId);
+      const unitsRestored = Number(item.unitsDeducted || (item.unitsPerPack ? item.unitsPerPack * item.quantity : item.quantity) || 1);
       if (db.inventory[pId]) {
-        db.inventory[pId].stock += Number(item.quantity || 1);
+        db.inventory[pId].stock += unitsRestored;
         db.inventory[pId].movements.unshift({
           type: 'return',
-          quantity: Number(item.quantity || 1),
+          quantity: unitsRestored,
           orderId,
           createdAt: new Date().toISOString(),
         });

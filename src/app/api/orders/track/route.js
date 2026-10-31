@@ -11,6 +11,21 @@ export async function GET(request) {
     return NextResponse.json({ message: 'Mã đơn hoặc số điện thoại không hợp lệ.' }, { status: 400 });
   }
 
+  if (!process.env.DATABASE_URL) {
+    const { getLocalOrders } = await import('@/lib/storage');
+    const orders = getLocalOrders();
+    const order = orders.find(
+      (o) => o.orderId === orderId && String(o.customer?.phone || '').replace(/\D/g, '') === phone
+    );
+    if (!order) return NextResponse.json({ message: 'Không tìm thấy đơn hàng với thông tin trên.' }, { status: 404 });
+    return NextResponse.json({
+      orderId: order.orderId,
+      createdAt: order.createdAt,
+      status: order.status,
+      items: order.items,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
   try {
     const sql = getDatabase();
     const [order] = await sql`

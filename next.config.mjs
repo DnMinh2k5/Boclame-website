@@ -10,7 +10,8 @@ const nextConfig = {
       { source: '/support', destination: '/chinh-sach' },
       { source: '/privacy', destination: '/chinh-sach' },
       { source: '/terms', destination: '/chinh-sach' },
-      { source: '/about', destination: '/chinh-sach' },
+      { source: '/about', destination: '/ve-chung-toi' },
+      { source: '/about-us', destination: '/ve-chung-toi' },
     ];
   },
 };

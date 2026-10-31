@@ -252,6 +252,76 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 5.5. Câu Chuyện & Văn Hóa Bóc Là Mê */}
+      <section className="section" style={{ background: 'var(--bg-primary)' }}>
+        <div className="container" style={{ maxWidth: '980px' }}>
+          <div style={{
+            background: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)',
+            border: '1.5px solid #E9D5FF',
+            borderRadius: 'var(--radius-2xl)',
+            padding: 'var(--space-2xl) var(--space-xl)',
+            boxShadow: 'var(--shadow-sm)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: 'var(--space-xl)',
+            alignItems: 'center',
+          }}>
+            <div>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(124, 58, 237, 0.1)',
+                color: 'var(--cta-primary)',
+                padding: '4px 12px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '12px',
+                fontWeight: '800',
+                textTransform: 'uppercase',
+                marginBottom: '12px',
+              }}>
+                <span>✨ Câu chuyện Bóc Là Mê</span>
+              </div>
+              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '26px', lineHeight: 1.3, marginBottom: '12px', color: 'var(--text-primary)' }}>
+                Bắt đầu từ đam mê, gói ghém niềm vui trong từng hộp mù
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: 1.7, marginBottom: '18px' }}>
+                Tụi mình là nhóm bạn trẻ ở Hà Nội, mê cái cảm giác hồi hộp bóc seal sau giờ học tập và làm việc. Bóc Là Mê ra đời để ai cũng có thể tự thưởng cho mình những chiếc hộp mù xinh xắn, chuẩn xịn 100% nguyên seal với giá hạt dẻ nhất (chỉ từ 9.000đ).
+              </p>
+              <Link href="/ve-chung-toi" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                Đọc toàn bộ câu chuyện của chúng mình →
+              </Link>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ background: '#FFFFFF', padding: '14px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '22px' }}>🔒</span>
+                <div>
+                  <strong style={{ fontSize: '14.5px', display: 'block', color: 'var(--text-primary)', marginBottom: '2px' }}>100% Nguyên Seal Tuyệt Đối</strong>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>Không soi đèn, không cân hộp chọn mẫu. Cơ hội trúng Secret chia đều cho tất cả.</span>
+                </div>
+              </div>
+
+              <div style={{ background: '#FFFFFF', padding: '14px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '22px' }}>📦</span>
+                <div>
+                  <strong style={{ fontSize: '14.5px', display: 'block', color: 'var(--text-primary)', marginBottom: '2px' }}>Đóng Gói Chống Va Đập 3 Lớp</strong>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>Quấn xốp nổ cẩn thận, hộp đến tay bạn luôn nguyên vẹn, không móp méo.</span>
+                </div>
+              </div>
+
+              <div style={{ background: '#FFFFFF', padding: '14px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '22px' }}>🛵</span>
+                <div>
+                  <strong style={{ fontSize: '14.5px', display: 'block', color: 'var(--text-primary)', marginBottom: '2px' }}>Freeship Mọi Đơn Tại Hà Nội</strong>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>Dù mua 1 hộp hay nguyên set đều được giao tận nơi miễn phí 100%.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 6. Góc Feedback (Hiển thị khi shop đã cập nhật) */}
       {unboxReviews.length > 0 && (
         <section className="section">

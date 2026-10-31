@@ -7,7 +7,9 @@ export function calculateOrderFinancials(order, products = []) {
   let totalBoxes = 0;
 
   const itemDetails = (order.items || []).map((item) => {
-    const master = products.find((product) => product.id === item.id || product.code === item.code) || {
+    const rawId = item.productId || (typeof item.id === 'string' && item.id.includes('-') ? item.id.split('-')[0] : item.id);
+    const pId = Number(rawId);
+    const master = products.find((product) => product.id === pId || product.id === item.id || product.code === item.code) || {
       costPrice: 0,
       extraCost: 0,
       totalCost: 0,
@@ -16,7 +18,7 @@ export function calculateOrderFinancials(order, products = []) {
     };
     const quantity = item.quantity || 1;
     const unitsPerPack = item.unitsPerPack || 1;
-    const totalUnits = quantity * unitsPerPack;
+    const totalUnits = Number(item.unitsDeducted || (quantity * unitsPerPack));
     const price = item.price || master.price || 0;
     const itemRevenue = quantity * price;
     const itemCostPrice = totalUnits * master.costPrice;

@@ -47,9 +47,15 @@ export default function ProductDetailPage({ params }) {
     const itemToAdd = {
       ...product,
       id: packOption === 'single' ? product.id : `${product.id}-${packOption}`,
+      productId: product.id,
+      packOption,
+      packLabel,
       name: packOption === 'single'
         ? product.name
         : `${product.name} (${packLabel})`,
+      shortName: packOption === 'single'
+        ? (product.shortName || product.name)
+        : `${product.shortName || product.name} (${packLabel})`,
       price: getPackPrice(),
       unitsPerPack,
       stock,

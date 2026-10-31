@@ -92,9 +92,9 @@ export default function Header() {
           {/* Desktop Nav */}
           <nav className="nav-desktop">
             <Link href="/san-pham">Cửa hàng</Link>
-            <Link href="/san-pham?filter=new">Hàng mới</Link>
-            <Link href="/san-pham?filter=sale">Ưu đãi</Link>
+            <Link href="/ve-chung-toi">Về chúng tôi</Link>
             <Link href="/goc-boc-tui">Góc Unbox</Link>
+            <Link href="/chinh-sach">Cam kết</Link>
             <Link href="/tra-cuu-don-hang">Tra cứu đơn</Link>
           </nav>
 
@@ -267,7 +267,7 @@ export default function Header() {
         <nav>
           <Link href="/" onClick={() => setMobileMenuOpen(false)}>Trang chủ</Link>
           <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>Tất cả hộp mù</Link>
-          <Link href="/san-pham?filter=new" onClick={() => setMobileMenuOpen(false)}>Hàng mới về</Link>
+          <Link href="/ve-chung-toi" onClick={() => setMobileMenuOpen(false)}>Về chúng tôi (Câu chuyện & Sứ mệnh)</Link>
           <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>Góc Bóc Túi</Link>
           <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>Tra cứu đơn hàng</Link>
           <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết & Đổi trả</Link>

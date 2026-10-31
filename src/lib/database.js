@@ -10,39 +10,9 @@ export function getDatabase() {
   }
   if (databaseClient) return databaseClient;
 
-  // 1. If Neon endpoint
-  if (connectionString.includes('neon.tech')) {
-    const { neon } = require('@neondatabase/serverless');
-    databaseClient = neon(connectionString);
-    return databaseClient;
-  }
-
-  // 2. If Supabase or standard PostgreSQL
-  try {
-    const { Pool } = require('pg');
-    const pool = new Pool({
-      connectionString,
-      ssl: { rejectUnauthorized: false },
-      max: 10,
-    });
-    // Tagged template literal adapter: sql`SELECT ... ${val}`
-    databaseClient = async (strings, ...values) => {
-      let query = '';
-      for (let i = 0; i < strings.length; i++) {
-        query += strings[i];
-        if (i < values.length) {
-          query += `$${i + 1}`;
-        }
-      }
-      const res = await pool.query(query, values);
-      return res.rows;
-    };
-    return databaseClient;
-  } catch {
-    const { neon } = require('@neondatabase/serverless');
-    databaseClient = neon(connectionString);
-    return databaseClient;
-  }
+  // Use Neon serverless driver for PostgreSQL connection
+  databaseClient = neon(connectionString);
+  return databaseClient;
 }
 
 export function databaseErrorResponse(error) {

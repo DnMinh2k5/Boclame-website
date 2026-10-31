@@ -53,9 +53,16 @@ BEGIN
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_order->'items')
   LOOP
-    v_product_id := (v_item->>'id')::INTEGER;
-    v_quantity := (v_item->>'quantity')::INTEGER;
-    IF v_quantity < 1 OR v_quantity > 100 THEN RAISE EXCEPTION 'INVALID_QUANTITY'; END IF;
+    v_product_id := COALESCE(
+      (v_item->>'productId')::INTEGER,
+      (SPLIT_PART(v_item->>'id', '-', 1))::INTEGER,
+      (v_item->>'id')::INTEGER
+    );
+    v_quantity := COALESCE(
+      (v_item->>'unitsDeducted')::INTEGER,
+      (v_item->>'quantity')::INTEGER
+    );
+    IF v_quantity < 1 OR v_quantity > 1000 THEN RAISE EXCEPTION 'INVALID_QUANTITY'; END IF;
 
     UPDATE blm_inventory
       SET stock = stock - v_quantity, updated_at = v_created_at
@@ -122,8 +129,15 @@ BEGIN
   IF p_new_status = 'cancelled' AND v_order.status <> 'cancelled' THEN
     FOR v_item IN SELECT value FROM jsonb_array_elements(v_order.items)
     LOOP
-      v_product_id := (v_item->>'id')::INTEGER;
-      v_quantity := (v_item->>'quantity')::INTEGER;
+      v_product_id := COALESCE(
+        (v_item->>'productId')::INTEGER,
+        (SPLIT_PART(v_item->>'id', '-', 1))::INTEGER,
+        (v_item->>'id')::INTEGER
+      );
+      v_quantity := COALESCE(
+        (v_item->>'unitsDeducted')::INTEGER,
+        (v_item->>'quantity')::INTEGER
+      );
       UPDATE blm_inventory SET stock = stock + v_quantity, updated_at = NOW()
         WHERE product_id = v_product_id;
       INSERT INTO blm_inventory_movements (product_id, movement_type, quantity, order_id)
@@ -134,8 +148,15 @@ BEGIN
   IF v_order.status = 'cancelled' AND p_new_status <> 'cancelled' THEN
     FOR v_item IN SELECT value FROM jsonb_array_elements(v_order.items)
     LOOP
-      v_product_id := (v_item->>'id')::INTEGER;
-      v_quantity := (v_item->>'quantity')::INTEGER;
+      v_product_id := COALESCE(
+        (v_item->>'productId')::INTEGER,
+        (SPLIT_PART(v_item->>'id', '-', 1))::INTEGER,
+        (v_item->>'id')::INTEGER
+      );
+      v_quantity := COALESCE(
+        (v_item->>'unitsDeducted')::INTEGER,
+        (v_item->>'quantity')::INTEGER
+      );
       UPDATE blm_inventory SET stock = stock - v_quantity, updated_at = NOW()
         WHERE product_id = v_product_id AND stock >= v_quantity;
       IF NOT FOUND THEN RAISE EXCEPTION 'OUT_OF_STOCK:%', v_product_id; END IF;

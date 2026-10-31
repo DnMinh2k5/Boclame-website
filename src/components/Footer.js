@@ -42,8 +42,9 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h4 className="footer-heading">Hỗ Trợ & Chính Sách</h4>
+            <h4 className="footer-heading">Về Bóc Là Mê</h4>
             <div className="footer-links">
+              <Link href="/ve-chung-toi">Câu chuyện & Sứ mệnh</Link>
               <Link href="/chinh-sach">Cam kết nguyên seal 100%</Link>
               <Link href="/chinh-sach#returns">Chính sách đổi trả</Link>
               <Link href="/chinh-sach#shipping">Chỉ ship Hà Nội - Freeship</Link>

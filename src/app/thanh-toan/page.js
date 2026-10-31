@@ -101,7 +101,16 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customer: formData,
-          items: items.map((item) => ({ id: item.id, quantity: item.quantity })),
+          items: items.map((item) => ({
+            id: item.id,
+            productId: item.productId || (typeof item.id === 'string' && item.id.includes('-') ? Number(item.id.split('-')[0]) : Number(item.id)),
+            packOption: item.packOption || (typeof item.id === 'string' && item.id.includes('-') ? item.id.split('-')[1] : 'single'),
+            packLabel: item.packLabel || '',
+            quantity: item.quantity,
+            price: item.price,
+            name: item.name,
+            unitsPerPack: item.unitsPerPack || 1,
+          })),
           shippingMethod,
           paymentMethod,
           couponCode: appliedCoupon,
