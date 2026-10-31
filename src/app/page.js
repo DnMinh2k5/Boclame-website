@@ -173,10 +173,10 @@ export default function Home() {
                 </h3>
               </div>
               <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '8px' }}>
-                Mang lại niềm vui và trải nghiệm mở hộp tích cực đến mỗi khách hàng.
+                Bán hộp mù đúng giá, đúng chất, để ai cũng có thể chơi.
               </p>
               <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
-                Cung cấp các dòng hộp mù chất lượng, 100% nguyên seal với giá thành minh bạch và dễ tiếp cận nhất.
+                Hàng nguyên seal, giá từ 9k, không soi không cân không tráo.
               </p>
             </div>
 
@@ -189,57 +189,54 @@ export default function Home() {
                 </h3>
               </div>
               <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '8px' }}>
-                Thương hiệu Blindbox & Art Toy tin cậy hàng đầu tại Hà Nội.
+                Địa chỉ mua blindbox uy tín nhất Hà Nội.
               </p>
               <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
-                Xây dựng điểm đến mua sắm uy tín và cộng đồng sưu tầm mô hình văn minh, kết nối những người cùng sở thích.
+                Bán đúng giá, đóng gói kỹ, giao nhanh. Mẫu mới cập nhật liên tục.
               </p>
             </div>
           </div>
 
-          {/* Giá trị cốt lõi (4 Pillars Sonat style) */}
+          {/* Giá trị cốt lõi */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: 'var(--text-primary)', margin: 0 }}>
-                Giá Trị Cốt Lõi
-              </h3>
-              <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>4 tiêu chuẩn vận hành tại Bóc Là Mê</span>
-            </div>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: 'var(--text-primary)', margin: '0 0 14px' }}>
+              Shop Cam Kết
+            </h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-md)' }}>
               <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                 <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  1. Chính Trực
+                  🔒 Hàng thật
                 </div>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  100% nguyên seal từ xưởng. Minh bạch tuyệt đối: không soi đèn, không cân hộp, không tráo mẫu hiếm trước.
+                  Nguyên seal từ xưởng. Không soi, không cân, không tráo.
                 </div>
               </div>
 
               <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                 <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  2. Sản Phẩm Cốt Lõi
+                  📦 Đóng gói kỹ
                 </div>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Mô hình sắc nét, bao bì nguyên vẹn, đóng gói chống sốc 3 lớp bóng khí đảm bảo an toàn vận chuyển.
+                  Bọc 3 lớp chống sốc, đến tay bạn nguyên vẹn.
                 </div>
               </div>
 
               <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                 <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  3. Khách Hàng Là Trọng Tâm
+                  🚚 Freeship
                 </div>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Freeship 100% mọi đơn tại Hà Nội. Đổi mới 1-1 trong 48h nếu phát sinh lỗi hư hỏng do vận chuyển.
+                  Miễn phí ship mọi đơn Hà Nội. Lỗi ship đổi mới trong 48h.
                 </div>
               </div>
 
               <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
                 <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  4. Giá Trị Thực Tế
+                  💰 Giá tốt
                 </div>
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Tối ưu chi phí để mang đến mức giá trực tiếp tốt nhất (từ 9.000đ). Nói thật, làm thật, không phóng đại.
+                  Từ 9k/hộp, mua combo rẻ hơn. Không nói quá.
                 </div>
               </div>
             </div>

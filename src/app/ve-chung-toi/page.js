@@ -137,12 +137,12 @@ export default function AboutPage() {
               </h2>
             </div>
             <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '10px' }}>
-              Mang lại niềm vui và trải nghiệm mở hộp tích cực đến mỗi khách hàng.
+              Bán hộp mù đúng giá, đúng chất, để ai cũng có thể chơi.
             </p>
             <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-              <li>Cung cấp sản phẩm blindbox chính hãng, 100% nguyên seal niêm phong.</li>
-              <li>Đưa mức giá về đúng giá trị thực, dễ tiếp cận cho học sinh, sinh viên và người sưu tầm.</li>
-              <li>Bảo đảm sự hồi hộp và công bằng tuyệt đối: không soi đèn, không cân chọn mẫu.</li>
+              <li>Hàng nguyên seal, không bóc trước.</li>
+              <li>Giá từ 9k — học sinh, sinh viên mua thoải mái.</li>
+              <li>Không soi đèn, không cân hộp chọn mẫu.</li>
             </ul>
           </div>
 
@@ -161,17 +161,17 @@ export default function AboutPage() {
               </h2>
             </div>
             <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '10px' }}>
-              Trở thành thương hiệu Blindbox & Art Toy tin cậy hàng đầu tại Hà Nội.
+              Địa chỉ mua blindbox uy tín nhất Hà Nội.
             </p>
             <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-              <li>Xây dựng quy chuẩn bán hàng minh bạch, đóng gói an toàn và giao nhanh chuyên nghiệp.</li>
-              <li>Phát triển cộng đồng người chơi mô hình văn minh, kết nối và hỗ trợ trao đổi mẫu trùng lặp.</li>
-              <li>Liên tục cập nhật các bộ sưu tập mới nhất theo xu hướng thị trường (Capybara, Meme Brainrot, Zootopia...).</li>
+              <li>Bán đúng giá, đóng gói kỹ, giao nhanh.</li>
+              <li>Cập nhật mẫu mới liên tục (Capybara, Brainrot, Zootopia...).</li>
+              <li>Xây dựng cộng đồng chơi mô hình trao đổi mẫu trùng.</li>
             </ul>
           </div>
         </div>
 
-        {/* 4. Giá Trị Cốt Lõi (Core Values) */}
+        {/* 4. Shop Cam Kết */}
         <section style={{
           background: '#FFFFFF',
           borderRadius: 'var(--radius-xl)',
@@ -180,49 +180,44 @@ export default function AboutPage() {
           marginBottom: 'var(--space-2xl)',
           boxShadow: 'var(--shadow-sm)',
         }}>
-          <div style={{ marginBottom: 'var(--space-lg)' }}>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', margin: '0 0 6px', color: 'var(--text-primary)' }}>
-              Giá Trị Cốt Lõi
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '14.5px', margin: 0 }}>
-              4 nguyên tắc định hình toàn bộ hoạt động kinh doanh và phục vụ khách hàng tại Bóc Là Mê:
-            </p>
-          </div>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', margin: '0 0 var(--space-lg)', color: 'var(--text-primary)' }}>
+            Shop Cam Kết
+          </h2>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-md)' }}>
             <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
               <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                1. Chính Trực
+                🔒 Hàng thật
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                100% nguyên seal từ xưởng sản xuất. Minh bạch tuyệt đối: nói không với việc soi đèn pin, cân tiểu ly hay bóc tráo mẫu hiếm trước.
+                Nguyên seal từ xưởng. Không soi, không cân, không tráo.
               </p>
             </div>
 
             <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
               <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                2. Sản Phẩm Cốt Lõi
+                📦 Đóng gói kỹ
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Mô hình sắc nét, bao bì nguyên vẹn. Đóng gói chuyên nghiệp với 3 lớp bóng khí chống sốc và thùng carton cứng cáp.
+                Bọc 3 lớp chống sốc, đến tay bạn nguyên vẹn.
               </p>
             </div>
 
             <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
               <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                3. Khách Hàng Là Trọng Tâm
+                🚚 Freeship
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Freeship 100% mọi đơn nội thành Hà Nội. Chính sách bảo hành 1 đổi 1 nhanh chóng trong vòng 48h nếu xảy ra lỗi do vận chuyển.
+                Miễn phí ship mọi đơn Hà Nội. Lỗi ship đổi mới trong 48h.
               </p>
             </div>
 
             <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
               <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                4. Giá Trị Thực Tế
+                💰 Giá tốt
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Tối ưu chi phí để mang đến mức giá trực tiếp tốt nhất (từ 9.000đ). Làm thật, nói thật, tập trung vào giá trị mà khách hàng nhận được.
+                Từ 9k/hộp, mua combo rẻ hơn. Không nói quá.
               </p>
             </div>
           </div>

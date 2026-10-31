@@ -1,4 +1,4 @@
--- Chạy một lần trong Neon Console → SQL Editor sau khi tạo database.
+-- Chạy một lần trong Neon Console → SQL Editor sau khi tạo project.
 
 CREATE SEQUENCE IF NOT EXISTS blm_order_number_seq START WITH 100001;
 
