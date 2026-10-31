@@ -53,10 +53,10 @@ export default function Home() {
                 <span>CHUYÊN HỘP MÙ HÀ NỘI • FREESHIP 100%</span>
               </div>
               <h1 className="hero-title">
-                BÓC LÀ MÊ – <span className="highlight">Mở Ra Là Mê</span>, Càng Bóc Càng Thích!
+                Hộp Mù Blind Box Mini – <span className="highlight">Càng Bóc Càng Mê</span>
               </h1>
               <p className="hero-subtitle">
-                Chuyên blindbox hộp mù Capybara, Meme Brainrot, Thần Tài giá chỉ từ 9k. Hàng nguyên seal 100%, chỉ giao và miễn phí ship toàn bộ đơn tại Hà Nội.
+                Chuyên blindbox hộp mù Capybara, Meme Brainrot, Thần Tài giá chỉ từ 9k. Hàng nguyên seal 100%, freeship hỏa tốc nội thành Hà Nội.
               </p>
               <div className="hero-ctas">
                 <Link href="/san-pham" className="btn btn-primary btn-lg" id="hero-cta-shop">
@@ -151,9 +151,6 @@ export default function Home() {
         <div className="container" style={{ maxWidth: '1100px' }}>
           {/* Header block */}
           <div style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto var(--space-2xl)' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(124, 58, 237, 0.08)', color: 'var(--cta-primary)', padding: '4px 14px', borderRadius: 'var(--radius-full)', fontSize: '12px', fontWeight: '800', letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '10px' }}>
-              VỀ CHÚNG TÔI
-            </div>
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(24px, 3.5vw, 32px)', lineHeight: 1.25, color: 'var(--text-primary)', marginBottom: '10px' }}>
               BÓC LÀ MÊ – Tiệm Hộp Mù Blindbox & Art Toy
             </h2>

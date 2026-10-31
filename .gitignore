@@ -46,3 +46,6 @@ next-env.d.ts
 convert-heic.cjs
 convert-heic.mjs
 src/data/local-db.json
+.taste-skill/
+.playwright-cli/
+screenshot-live.png

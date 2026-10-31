@@ -27,22 +27,6 @@ export default function AboutPage() {
           boxShadow: 'var(--shadow-md)',
           marginBottom: 'var(--space-2xl)',
         }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            background: 'rgba(255, 255, 255, 0.15)',
-            padding: '4px 14px',
-            borderRadius: 'var(--radius-full)',
-            fontSize: '12px',
-            fontWeight: '800',
-            letterSpacing: '0.8px',
-            textTransform: 'uppercase',
-            marginBottom: '12px',
-          }}>
-            VỀ CHÚNG TÔI
-          </div>
-
           <h1 style={{
             fontFamily: 'var(--font-heading)',
             fontSize: 'clamp(26px, 4vw, 38px)',
