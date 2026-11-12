@@ -228,7 +228,7 @@ export default function AboutPage() {
 
           <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center', fontSize: '13.5px', color: 'var(--text-muted)' }}>
             <span>Hotline / Zalo: <strong style={{ color: 'var(--text-primary)' }}>0335 677 228</strong></span>
-            <span>Email: <strong style={{ color: 'var(--text-primary)' }}>boclame@gmail.com</strong></span>
+            <span>Email: <strong style={{ color: 'var(--text-primary)' }}>contact@boclame.shop</strong></span>
             <span>Khu vực phục vụ: <strong style={{ color: 'var(--text-primary)' }}>Nội thành Hà Nội</strong></span>
           </div>
         </div>

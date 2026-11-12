@@ -166,7 +166,7 @@ function LoginContent() {
               <input
                 id="login-account"
                 type="text"
-                placeholder="boclame@gmail.com hoặc 0912xxx..."
+                placeholder="contact@boclame.shop hoặc 0912xxx..."
                 value={account}
                 onChange={(e) => setAccount(e.target.value)}
                 autoComplete="username"

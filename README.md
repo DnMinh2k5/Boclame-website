@@ -172,7 +172,7 @@ boc-la-me/
 ## 🤝 Đóng Góp & Phát Triển
 Mọi ý kiến đóng góp, báo lỗi hoặc yêu cầu tính năng vui lòng mở **Issue** hoặc tạo **Pull Request** trên repository này.
 
-* **Email:** [boclame@gmail.com](mailto:boclame@gmail.com)
+* **Email:** [contact@boclame.shop](mailto:contact@boclame.shop)
 * **Fanpage:** [Bóc Là Mê Facebook](https://www.facebook.com/profile.php?id=61595107913027)
 * **TikTok:** [@boc_la_me](https://www.tiktok.com/@boc_la_me)
 

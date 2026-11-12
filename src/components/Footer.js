@@ -73,7 +73,7 @@ export default function Footer() {
             </div>
             <div className="footer-contact-item">
               <span className="footer-dot">•</span>
-              <a href="mailto:boclame@gmail.com">boclame@gmail.com</a>
+              <a href="mailto:contact@boclame.shop">contact@boclame.shop</a>
             </div>
             <div className="footer-contact-item">
               <span className="footer-dot">•</span>

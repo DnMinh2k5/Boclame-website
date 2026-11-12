@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
             setUser({
               role: 'admin',
               name: 'Admin Bóc Là Mê',
-              email: data.user?.email || 'boclame@gmail.com',
+              email: data.user?.email || 'contact@boclame.shop',
             });
             setLoading(false);
             return;

@@ -42,7 +42,7 @@ export async function POST(request) {
     role: 'admin', 
     user: { 
       role: 'admin', 
-      email: process.env.ADMIN_EMAIL || 'boclame@gmail.com',
+      email: process.env.ADMIN_EMAIL || 'contact@boclame.shop',
       name: 'Admin Bóc Là Mê'
     } 
   });
@@ -57,7 +57,7 @@ export async function GET() {
       role: 'admin',
       user: {
         role: 'admin',
-        email: process.env.ADMIN_EMAIL || 'boclame@gmail.com',
+        email: process.env.ADMIN_EMAIL || 'contact@boclame.shop',
         name: 'Admin Bóc Là Mê'
       }
     });
