@@ -4,7 +4,14 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ProductCard from '@/components/ProductCard';
+import NewsletterSection from '@/components/NewsletterSection';
 import { products, categories, formatPrice } from '@/data/products';
+
+const PROMO_VOUCHERS = [
+  { code: 'BOCLAME10', badge: 'Giảm 10%', desc: 'Áp dụng cho mọi đơn hàng hộp mù' },
+  { code: 'BOCLAME20K', badge: 'Giảm 20k', desc: 'Tặng riêng khách gửi ảnh tại Góc Unbox' },
+  { code: 'FREESHIP', badge: '0đ ship', desc: 'Freeship hỏa tốc 2–4h nội thành Hà Nội' },
+];
 
 const SPECIMEN_TONES = {
   capybara: 'specimen-tone-sand',
@@ -66,6 +73,15 @@ export default function Home() {
   const [activeSpecimenIdx, setActiveSpecimenIdx] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [openFaq, setOpenFaq] = useState(0);
+  const [copiedCode, setCopiedCode] = useState('');
+
+  const handleCopyVoucher = (code) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(''), 2000);
+    }
+  };
 
   const activeSpecimen = products[activeSpecimenIdx] || products[0];
   const activeTone = SPECIMEN_TONES[activeSpecimen.category] || 'specimen-tone-frost';
@@ -269,6 +285,34 @@ export default function Home() {
       {/* 3. DANH MỤC MẪU HỘP MÙ – Specimen Catalogue Grid */}
       <section className="section" id="danh-muc-san-pham">
         <div className="container">
+          {/* Promo Campaign Voucher Strip */}
+          <div className="promo-voucher-strip" data-reveal aria-label="Ưu đãi đang áp dụng">
+            <div className="promo-voucher-intro">
+              <span className="promo-kicker">Ưu đãi chiến dịch</span>
+              <strong>Nhập mã ngay ở bước thanh toán để nhận thêm chiết khấu</strong>
+            </div>
+            <div className="promo-voucher-list">
+              {PROMO_VOUCHERS.map((v) => (
+                <div key={v.code} className="promo-voucher-chip">
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <code className="promo-code">{v.code}</code>
+                      <span className="promo-badge">{v.badge}</span>
+                    </div>
+                    <span className="promo-desc">{v.desc}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="promo-copy-btn"
+                    onClick={() => handleCopyVoucher(v.code)}
+                  >
+                    {copiedCode === v.code ? 'Đã copy ✓' : 'Sao chép'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="section-header-row" data-reveal>
             <div>
               <h2 className="section-title">Các Mẫu Hộp Mù Đang Bán</h2>
@@ -397,6 +441,13 @@ export default function Home() {
               })}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 6. ĐĂNG KÝ NHẬN TIN & MÃ GIẢM GIÁ – Email Marketing */}
+      <section className="section section-white" id="dang-ky-nhan-tin">
+        <div className="container" data-reveal>
+          <NewsletterSection source="Trang chủ" />
         </div>
       </section>
     </div>

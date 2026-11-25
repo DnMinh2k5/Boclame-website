@@ -2,6 +2,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { InventoryProvider } from '@/context/InventoryContext';
+import { PersonalizationProvider } from '@/context/PersonalizationContext';
 import Header from '@/components/Header';
 import CartDrawer from '@/components/CartDrawer';
 import Footer from '@/components/Footer';
@@ -10,7 +11,11 @@ import FloatingChat from '@/components/FloatingChat';
 import Analytics from '@/components/Analytics';
 
 export const metadata = {
-  title: 'BÓC LÀ MÊ – Tiệm Hộp Mù Blind Box Mini Nguyên Seal Hà Nội',
+  metadataBase: new URL('https://boclame.shop'),
+  title: {
+    default: 'BÓC LÀ MÊ – Tiệm Hộp Mù Blind Box Mini Nguyên Seal Hà Nội',
+    template: '%s | BÓC LÀ MÊ',
+  },
   description: 'Shop túi mù blind box mini uy tín tại Hà Nội: Meme Brainrot 9k, Capybara 15k, Thần Tài 20k. Hàng nguyên seal 100%, freeship nội thành Hà Nội.',
   keywords: 'túi mù, blind box, hộp mù, capybara, brainrot, thần tài, bóc là mê, hà nội freeship',
   icons: {
@@ -53,19 +58,21 @@ export default function RootLayout({ children }) {
       <body>
         <AuthProvider>
           <InventoryProvider>
-            <CartProvider>
-              <div className="site-wrapper">
-                <Header />
-                <main id="main-content">
-                  {children}
-                </main>
-                <Footer />
-                <CartDrawer />
-                <FloatingChat />
-                <MobileBottomNav />
-              </div>
-              <Analytics />
-            </CartProvider>
+            <PersonalizationProvider>
+              <CartProvider>
+                <div className="site-wrapper">
+                  <Header />
+                  <main id="main-content">
+                    {children}
+                  </main>
+                  <Footer />
+                  <CartDrawer />
+                  <FloatingChat />
+                  <MobileBottomNav />
+                </div>
+                <Analytics />
+              </CartProvider>
+            </PersonalizationProvider>
           </InventoryProvider>
         </AuthProvider>
       </body>

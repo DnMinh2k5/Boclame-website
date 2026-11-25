@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
+import RecentlyViewedStrip from '@/components/RecentlyViewedStrip';
 import { products, categories } from '@/data/products';
 import { useInventory } from '@/context/InventoryContext';
 
@@ -191,6 +192,8 @@ function ShopContent() {
           )}
         </div>
       </div>
+
+      <RecentlyViewedStrip />
     </div>
   );
 }

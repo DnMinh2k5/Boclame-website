@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
 import { useInventory } from '@/context/InventoryContext';
+import { useAuth } from '@/context/AuthContext';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import { formatPrice } from '@/data/products';
 
 const BANK_INFO = {
@@ -19,6 +21,8 @@ const BANK_INFO = {
 export default function CheckoutPage() {
   const { items, totalPrice, removeItem, updateQuantity, clearCart, closeCart } = useCart();
   const { refreshInventory } = useInventory();
+  const { user } = useAuth();
+  const { recordOrder } = usePersonalization();
 
   useEffect(() => {
     closeCart();
@@ -33,6 +37,17 @@ export default function CheckoutPage() {
     province: 'Hà Nội',
     note: '',
   });
+
+  useEffect(() => {
+    if (user && user.role === 'customer') {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.name || '',
+        phone: prev.phone || user.phone || '',
+        email: prev.email || user.email || '',
+      }));
+    }
+  }, [user]);
 
   const [shippingMethod, setShippingMethod] = useState('standard'); // standard (25k), express (40k)
   const [paymentMethod, setPaymentMethod] = useState('cod'); // cod, qr, momo, vnpay
@@ -124,12 +139,15 @@ export default function CheckoutPage() {
       if (!response.ok) throw new Error(result.message || 'Không thể tạo đơn hàng.');
       clearCart();
       refreshInventory();
+      recordOrder(result.order);
       setOrderCompleted(result.order);
       try {
+        const utmCampaign = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('blm_utm_campaign') || '' : '';
+        const utmSource = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('blm_utm_source') || '' : '';
         fetch('/api/analytics', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ eventName: 'purchase' }),
+          body: JSON.stringify({ eventName: 'purchase', utmSource, utmCampaign }),
         }).catch(() => {});
       } catch {}
     } catch (error) {

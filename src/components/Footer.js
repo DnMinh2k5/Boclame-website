@@ -38,6 +38,8 @@ export default function Footer() {
             <h3 className="footer-heading">Về Bóc Là Mê</h3>
             <div className="footer-links">
               <Link href="/ve-chung-toi">Câu chuyện thương hiệu</Link>
+              <Link href="/blog">Blog &amp; Cẩm nang</Link>
+              <Link href="/tai-khoan">Yêu thích &amp; Đã xem</Link>
               <Link href="/chinh-sach">Cam kết nguyên seal</Link>
               <Link href="/faq">Câu hỏi thường gặp (FAQ)</Link>
               <Link href="/lien-he">Liên hệ hỗ trợ</Link>

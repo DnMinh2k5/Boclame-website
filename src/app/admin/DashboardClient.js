@@ -40,19 +40,46 @@ function AdminDashboardContent({ products }) {
   const [savingCost, setSavingCost] = useState(false);
   const [costMessage, setCostMessage] = useState('');
 
-  // Analytics & Traffic Tracking state
+  // Analytics, Newsletter & Supplier Management state
   const [analyticsData, setAnalyticsData] = useState(null);
+  const [newsletterData, setNewsletterData] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState('');
+  const [supplierMap, setSupplierMap] = useState({});
+  const [editingSupplierId, setEditingSupplierId] = useState(null);
+  const [supplierForm, setSupplierForm] = useState({ supplier: '', supplierContact: '', leadTime: '' });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('blm_admin_suppliers');
+      if (saved) setSupplierMap(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const handleSaveSupplier = (productId) => {
+    const next = { ...supplierMap, [productId]: { ...supplierForm } };
+    setSupplierMap(next);
+    try {
+      localStorage.setItem('blm_admin_suppliers', JSON.stringify(next));
+    } catch {}
+    setEditingSupplierId(null);
+    setInventoryMessage('Đã lưu thông tin nhà cung cấp và xưởng nhập hàng.');
+  };
 
   const loadAnalytics = async () => {
     setAnalyticsLoading(true);
     setAnalyticsError('');
     try {
-      const res = await fetch('/api/analytics', { cache: 'no-store' });
+      const [res, nlRes] = await Promise.all([
+        fetch('/api/analytics', { cache: 'no-store' }),
+        fetch('/api/newsletter', { cache: 'no-store' }).catch(() => null),
+      ]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Không tải được số liệu.');
       setAnalyticsData(data);
+      if (nlRes && nlRes.ok) {
+        setNewsletterData(await nlRes.json());
+      }
     } catch (err) {
       setAnalyticsError(err.message);
     } finally {
@@ -813,7 +840,7 @@ function AdminDashboardContent({ products }) {
               whiteSpace: 'nowrap'
             }}
           >
-            Bảng Định Mức Giá Vốn & Lợi Nhuận Dự Kiến (4 SP)
+            Bảng Định Mức Giá Vốn & Lợi Nhuận Dự Kiến ({costProducts.length} SP)
           </button>
           <button
             onClick={() => setActiveTab('product-performance')}
@@ -1365,6 +1392,69 @@ function AdminDashboardContent({ products }) {
                         </button>
                       </div>
                     </form>
+
+                    {/* Thông tin Nhà cung cấp / Xưởng nhập hàng */}
+                    {(() => {
+                      const sup = supplierMap[product.id] || {
+                        supplier: product.supplier || 'Xưởng Blindbox Hà Nội',
+                        supplierContact: product.supplierContact || 'Liên hệ kho sỉ',
+                        leadTime: product.leadTime || '2–4 ngày',
+                      };
+                      const isEditingSup = editingSupplierId === product.id;
+                      return (
+                        <div style={{ marginTop: '4px', paddingTop: '10px', borderTop: '1px dashed var(--border-medium)', fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                            <strong style={{ color: 'var(--text-primary)' }}>🏭 Nhà cung cấp / Xưởng nhập</strong>
+                            {!isEditingSup && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSupplierId(product.id);
+                                  setSupplierForm(sup);
+                                }}
+                                style={{ fontSize: '11.5px', color: 'var(--cta-primary)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: '700', textDecoration: 'underline' }}
+                              >
+                                Sửa NCC
+                              </button>
+                            )}
+                          </div>
+                          {isEditingSup ? (
+                            <div style={{ display: 'grid', gap: '6px', marginTop: '6px' }}>
+                              <input
+                                type="text"
+                                placeholder="Tên xưởng / nhà cung cấp"
+                                value={supplierForm.supplier}
+                                onChange={(e) => setSupplierForm((s) => ({ ...s, supplier: e.target.value }))}
+                                style={{ padding: '6px 8px', border: '1px solid var(--border-medium)', borderRadius: '6px', fontSize: '12px' }}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Liên hệ Zalo / SĐT"
+                                value={supplierForm.supplierContact}
+                                onChange={(e) => setSupplierForm((s) => ({ ...s, supplierContact: e.target.value }))}
+                                style={{ padding: '6px 8px', border: '1px solid var(--border-medium)', borderRadius: '6px', fontSize: '12px' }}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Thời gian nhập hàng"
+                                value={supplierForm.leadTime}
+                                onChange={(e) => setSupplierForm((s) => ({ ...s, leadTime: e.target.value }))}
+                                style={{ padding: '6px 8px', border: '1px solid var(--border-medium)', borderRadius: '6px', fontSize: '12px' }}
+                              />
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button type="button" onClick={() => handleSaveSupplier(product.id)} className="btn btn-primary btn-xs" style={{ fontSize: '11.5px', padding: '5px 10px' }}>Lưu NCC</button>
+                                <button type="button" onClick={() => setEditingSupplierId(null)} className="btn btn-outline btn-xs" style={{ fontSize: '11.5px', padding: '5px 10px' }}>Hủy</button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                              <div><strong>{sup.supplier}</strong></div>
+                              <div>{sup.supplierContact} · Nhập: {sup.leadTime}</div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </article>
                 );
               })}
@@ -2000,6 +2090,48 @@ function AdminDashboardContent({ products }) {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Hiệu quả Chiến dịch Marketing (UTM) & Email Newsletter */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginBottom: '18px' }}>
+              <div style={{ background: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', padding: '16px 18px' }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', color: 'var(--text-primary)' }}>
+                  🎯 Hiệu Quả Chiến Dịch Marketing (UTM Tracking)
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {(analyticsData?.campaigns || []).map((c) => (
+                    <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#F8FAFC', borderRadius: '8px', fontSize: '12.5px', gap: '8px' }}>
+                      <div>
+                        <strong style={{ color: 'var(--text-primary)' }}>{c.name}</strong>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '11.5px' }}>Kênh: {c.channel} · {c.visits} lượt truy cập</div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <strong style={{ color: '#059669' }}>{c.purchases} đơn</strong>
+                        <div style={{ fontSize: '11.5px', color: 'var(--cta-primary)', fontWeight: '700' }}>CR {c.conversionRate}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ background: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', padding: '16px 18px' }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', color: 'var(--text-primary)' }}>
+                  ✉️ Danh Sách Email Marketing ({newsletterData?.total || 0} khách)
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+                  {(newsletterData?.subscribers || []).map((sub) => (
+                    <div key={sub.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#F8FAFC', borderRadius: '8px', fontSize: '12.5px', gap: '8px' }}>
+                      <div>
+                        <strong style={{ color: 'var(--text-primary)' }}>{sub.email}</strong>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '11.5px' }}>Nguồn: {sub.source}</div>
+                      </div>
+                      <span style={{ background: '#FFF1F7', color: 'var(--cta-primary)', padding: '2px 8px', borderRadius: '6px', fontWeight: '700', fontSize: '11.5px' }}>
+                        {sub.voucher}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Hoạt Động Khách Hàng Trực Tiếp Gần Nhất */}

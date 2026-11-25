@@ -9,6 +9,9 @@ export const defaultCosts = {
     extraCost: 300,
     suggestedPrice: 11000,
     price: 15000,
+    supplier: 'Xưởng ArtToy Mini Quảng Châu – Kho Hà Nội',
+    supplierContact: 'Zalo NCC: 0968.221.xxx (Lô nguyên seal)',
+    leadTime: '2–3 ngày nhập kho',
   },
   // Brainrot: Nhập 1 set 108k -> 4.500đ/hộp, CP 300đ -> Giá vốn 4.800đ, Đề xuất 8k, Giá bán 9k, Lãi 4.200đ (47%)
   SP03: {
@@ -17,6 +20,9 @@ export const defaultCosts = {
     extraCost: 300,
     suggestedPrice: 8000,
     price: 9000,
+    supplier: 'Tổng kho Đồ Chơi Sỉ Miền Bắc (Long Biên)',
+    supplierContact: 'Hotline NCC: 0984.512.xxx',
+    leadTime: 'Trong ngày (Hà Nội)',
   },
   // Thần Tài: Nhập 1 set 198k -> 8.250đ/hộp, CP 300đ -> Giá vốn 8.550đ, Đề xuất 15k, Giá bán 20k, Lãi 11.450đ (57%)
   SP04: {
@@ -25,6 +31,9 @@ export const defaultCosts = {
     extraCost: 300,
     suggestedPrice: 15000,
     price: 20000,
+    supplier: 'Xưởng Resin Ánh Kim Phước Lộc',
+    supplierContact: 'Zalo NCC: 0971.884.xxx',
+    leadTime: '3–5 ngày nhập lô mới',
   },
 };
 
@@ -57,6 +66,9 @@ export function getAdminProducts(products) {
       totalCost,
       expectedProfit,
       profitMargin,
+      supplier: product.supplier || fallback.supplier || 'Xưởng nhập khẩu Blindbox Hà Nội',
+      supplierContact: product.supplierContact || fallback.supplierContact || 'Liên hệ bộ phận nhập hàng',
+      leadTime: product.leadTime || fallback.leadTime || '2–4 ngày',
     };
   });
 }

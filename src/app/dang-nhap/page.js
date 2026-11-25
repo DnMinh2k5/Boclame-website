@@ -51,8 +51,8 @@ function LoginContent() {
                 Vào trang Quản trị Admin
               </Link>
             ) : (
-              <Link href="/tra-cuu-don-hang" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                Xem lịch sử đơn hàng
+              <Link href="/tai-khoan" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                Vào góc cá nhân &amp; đơn hàng
               </Link>
             )}
             <Link href="/" className="btn btn-secondary" style={{ width: '100%', justifyContent: 'center' }}>

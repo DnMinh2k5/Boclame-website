@@ -13,6 +13,25 @@ export default function Analytics() {
     if (!pathname || pathname === lastPathRef.current) return;
     lastPathRef.current = pathname;
 
+    // Ghi nhận tham số chiến dịch UTM nếu có trên URL và lưu trong phiên
+    let utmSource = '';
+    let utmMedium = '';
+    let utmCampaign = '';
+    try {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const s = params.get('utm_source');
+        const m = params.get('utm_medium');
+        const c = params.get('utm_campaign');
+        if (s) sessionStorage.setItem('blm_utm_source', s);
+        if (m) sessionStorage.setItem('blm_utm_medium', m);
+        if (c) sessionStorage.setItem('blm_utm_campaign', c);
+        utmSource = s || sessionStorage.getItem('blm_utm_source') || '';
+        utmMedium = m || sessionStorage.getItem('blm_utm_medium') || '';
+        utmCampaign = c || sessionStorage.getItem('blm_utm_campaign') || '';
+      }
+    } catch {}
+
     // Gửi sự kiện ghi nhận lượt xem trang vào hệ thống phân tích nội bộ
     try {
       fetch('/api/analytics', {
@@ -22,6 +41,9 @@ export default function Analytics() {
           path: pathname,
           referrer: typeof document !== 'undefined' ? document.referrer : '',
           screenWidth: typeof window !== 'undefined' ? window.innerWidth : 0,
+          utmSource,
+          utmMedium,
+          utmCampaign,
         }),
       }).catch(() => {});
     } catch {}

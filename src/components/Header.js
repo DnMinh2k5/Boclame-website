@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import { products, formatPrice } from '@/data/products';
 import SocialLinks from '@/components/SocialLinks';
 
@@ -13,6 +14,7 @@ const NAV_LINKS = [
   { href: '/san-pham', label: 'Cửa hàng' },
   { href: '/ve-chung-toi', label: 'Câu chuyện' },
   { href: '/goc-boc-tui', label: 'Góc Unbox' },
+  { href: '/blog', label: 'Blog' },
   { href: '/chinh-sach', label: 'Cam kết' },
   { href: '/faq', label: 'FAQ' },
   { href: '/lien-he', label: 'Liên hệ' },
@@ -29,6 +31,7 @@ export default function Header() {
   const [announcementVisible, setAnnouncementVisible] = useState(true);
   const { totalItems, openCart } = useCart();
   const { user, logout } = useAuth();
+  const { wishlistCount } = usePersonalization();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 12);
@@ -136,7 +139,7 @@ export default function Header() {
                     <span className="admin-pill-text">Admin</span>
                   </Link>
                 ) : (
-                  <Link href="/tra-cuu-don-hang" className="header-customer-pill" title="Tài khoản khách hàng">
+                  <Link href="/tai-khoan" className="header-customer-pill" title="Tài khoản & Yêu thích">
                     <span className="customer-pill-text">{user.name?.split(' ')[0] || 'Tài khoản'}</span>
                   </Link>
                 )}
@@ -169,6 +172,21 @@ export default function Header() {
                 <span className="header-btn-label">Đăng nhập</span>
               </Link>
             )}
+
+            <Link
+              href="/tai-khoan"
+              className="header-btn header-cart-btn"
+              aria-label="Danh sách yêu thích và tài khoản"
+              title="Sản phẩm yêu thích & Lịch sử xem"
+              id="header-btn-wishlist"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              {wishlistCount > 0 && (
+                <span className="cart-badge">{wishlistCount}</span>
+              )}
+            </Link>
 
             <button
               type="button"
@@ -253,8 +271,8 @@ export default function Header() {
                       Bảng điều khiển Admin
                     </Link>
                   ) : (
-                    <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
-                      Đơn hàng của tôi
+                    <Link href="/tai-khoan" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
+                      Tài khoản &amp; Đơn hàng
                     </Link>
                   )}
                   <button
@@ -284,7 +302,9 @@ export default function Header() {
               <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>Cửa hàng hộp mù</Link>
               <Link href="/ve-chung-toi" onClick={() => setMobileMenuOpen(false)}>Câu chuyện thương hiệu</Link>
               <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>Góc Unbox</Link>
-              <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết & Bảo hành</Link>
+              <Link href="/blog" onClick={() => setMobileMenuOpen(false)}>Blog &amp; Cẩm nang</Link>
+              <Link href="/tai-khoan" onClick={() => setMobileMenuOpen(false)}>Yêu thích &amp; Đã xem ({wishlistCount})</Link>
+              <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết &amp; Bảo hành</Link>
               <Link href="/faq" onClick={() => setMobileMenuOpen(false)}>FAQ - Câu hỏi thường gặp</Link>
               <Link href="/lien-he" onClick={() => setMobileMenuOpen(false)}>Liên hệ với tiệm</Link>
               <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>Tra cứu đơn hàng</Link>

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 
-// Bộ nhớ lưu trữ thống kê truy cập web thời gian thực
-// Khởi tạo số liệu cơ sở thực tế cho chiến dịch Blindbox Bóc Là Mê
+// Bộ nhớ lưu trữ thống kê truy cập web & chiến dịch Marketing (UTM) thời gian thực
 let analyticsData = {
   totalPageviews: 1485,
   uniqueVisitors: 612,
@@ -17,10 +16,17 @@ let analyticsData = {
     instagram: 112, // Kênh @boc_la_me
     google: 58,     // Tìm kiếm tự nhiên
   },
+  campaigns: {
+    'fb_blindbox_hanoi': { name: 'Facebook Ads – Freeship Hà Nội', channel: 'Facebook', visits: 418, purchases: 21 },
+    'tiktok_unbox_9k': { name: 'TikTok Short – Bóc Brainrot 9k', channel: 'TikTok', visits: 356, purchases: 16 },
+    'email_boclame10': { name: 'Email Newsletter – Mã BOCLAME10', channel: 'Email', visits: 124, purchases: 7 },
+    'direct_organic': { name: 'Truy cập tự nhiên & QR quầy', channel: 'Direct', visits: 215, purchases: 4 },
+  },
   pages: {
     '/': 782,
     '/san-pham': 394,
     '/goc-boc-tui': 188,
+    '/blog': 96,
     '/thanh-toan': 74,
     '/tra-cuu-don-hang': 47,
   },
@@ -34,18 +40,17 @@ let analyticsData = {
     { time: 'Vừa xong', path: '/', device: 'Mobile (iPhone 15)', source: 'Facebook Messenger', location: 'Hà Nội' },
     { time: '2 phút trước', path: '/san-pham', device: 'Mobile (Samsung S23)', source: 'TikTok', location: 'Hà Nội' },
     { time: '5 phút trước', path: '/thanh-toan', device: 'Mobile (iPhone 13)', source: 'Facebook', location: 'Hà Nội' },
-    { time: '8 phút trước', path: '/goc-boc-tui', device: 'Desktop (Windows)', source: 'Direct', location: 'Hà Nội' },
-    { time: '14 phút trước', path: '/san-pham/blindbox-capybara', device: 'Mobile (iPhone 14)', source: 'TikTok', location: 'Hà Nội' },
+    { time: '8 phút trước', path: '/blog', device: 'Desktop (Windows)', source: 'Email', location: 'Hà Nội' },
+    { time: '14 phút trước', path: '/san-pham/blindbox-hop-mu-bi-an-capybara', device: 'Mobile (iPhone 14)', source: 'TikTok', location: 'Hà Nội' },
   ],
 };
 
-function detectSource(referrer) {
-  if (!referrer) return 'direct';
-  const ref = referrer.toLowerCase();
-  if (ref.includes('facebook') || ref.includes('fb.me') || ref.includes('messenger')) return 'facebook';
-  if (ref.includes('tiktok')) return 'tiktok';
-  if (ref.includes('instagram')) return 'instagram';
-  if (ref.includes('google')) return 'google';
+function detectSource(referrer, utmSource = '') {
+  const combined = `${utmSource} ${referrer}`.toLowerCase();
+  if (combined.includes('facebook') || combined.includes('fb') || combined.includes('messenger')) return 'facebook';
+  if (combined.includes('tiktok')) return 'tiktok';
+  if (combined.includes('instagram') || combined.includes('ig')) return 'instagram';
+  if (combined.includes('google')) return 'google';
   return 'direct';
 }
 
@@ -85,10 +90,16 @@ export async function GET() {
       { source: 'Instagram (@boc_la_me)', count: analyticsData.sources.instagram, percent: Math.round((analyticsData.sources.instagram / totalSrc) * 100), color: '#E1306C' },
       { source: 'Tìm kiếm Google (Organic)', count: analyticsData.sources.google, percent: Math.round((analyticsData.sources.google / totalSrc) * 100), color: '#10B981' },
     ],
+    campaigns: Object.entries(analyticsData.campaigns).map(([key, item]) => ({
+      id: key,
+      ...item,
+      conversionRate: item.visits > 0 ? `${((item.purchases / item.visits) * 100).toFixed(1)}%` : '0%',
+    })),
     topPages: [
       { path: '/', title: 'Trang chủ – Giới thiệu Blind Box Mini', views: analyticsData.pages['/'] || 0 },
       { path: '/san-pham', title: 'Cửa hàng – Tất cả hộp mù Blindbox', views: analyticsData.pages['/san-pham'] || 0 },
       { path: '/goc-boc-tui', title: 'Góc Unbox – Review & Mẹo bóc túi', views: analyticsData.pages['/goc-boc-tui'] || 0 },
+      { path: '/blog', title: 'Blog & Cẩm nang sưu tầm Blindbox', views: analyticsData.pages['/blog'] || 0 },
       { path: '/thanh-toan', title: 'Trang Thanh toán – VietQR & COD', views: analyticsData.pages['/thanh-toan'] || 0 },
       { path: '/tra-cuu-don-hang', title: 'Tra cứu hành trình đơn hàng', views: analyticsData.pages['/tra-cuu-don-hang'] || 0 },
     ],
@@ -103,7 +114,7 @@ export async function GET() {
     googleAnalytics: {
       trackingId: process.env.NEXT_PUBLIC_GA_ID || 'G-BOCLAME2026',
       status: 'Đang kích hoạt (Active)',
-      platform: 'Google Analytics 4 (GA4)',
+      platform: 'Google Analytics 4 (GA4) + UTM Tracking',
     },
   };
 
@@ -113,37 +124,63 @@ export async function GET() {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { path = '/', referrer = '', screenWidth = 0, eventName = '' } = body;
+    const {
+      path = '/',
+      referrer = '',
+      screenWidth = 0,
+      eventName = '',
+      utmSource = '',
+      utmCampaign = '',
+    } = body;
 
-    analyticsData.totalPageviews += 1;
+    if (!eventName) {
+      analyticsData.totalPageviews += 1;
+      const dev = detectDevice(req.headers.get('user-agent'), screenWidth);
+      analyticsData.devices[dev] = (analyticsData.devices[dev] || 0) + 1;
 
-    // Phân loại thiết bị
-    const dev = detectDevice(req.headers.get('user-agent'), screenWidth);
-    analyticsData.devices[dev] = (analyticsData.devices[dev] || 0) + 1;
+      const src = detectSource(referrer, utmSource);
+      analyticsData.sources[src] = (analyticsData.sources[src] || 0) + 1;
 
-    // Phân loại nguồn traffic
-    const src = detectSource(referrer);
-    analyticsData.sources[src] = (analyticsData.sources[src] || 0) + 1;
+      const cleanPath = path.split('?')[0];
+      analyticsData.pages[cleanPath] = (analyticsData.pages[cleanPath] || 0) + 1;
 
-    // Ghi nhận trang
-    const cleanPath = path.split('?')[0];
-    analyticsData.pages[cleanPath] = (analyticsData.pages[cleanPath] || 0) + 1;
+      if (utmCampaign) {
+        const slugKey = String(utmCampaign).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'custom';
+        if (!analyticsData.campaigns[slugKey]) {
+          analyticsData.campaigns[slugKey] = {
+            name: `Chiến dịch ${utmCampaign}`,
+            channel: utmSource || src,
+            visits: 0,
+            purchases: 0,
+          };
+        }
+        analyticsData.campaigns[slugKey].visits += 1;
+      }
 
-    // Nếu có sự kiện đặc biệt
-    if (eventName && analyticsData.events[eventName] !== undefined) {
-      analyticsData.events[eventName] += 1;
+      analyticsData.recentVisits.unshift({
+        time: 'Vừa xong',
+        path: cleanPath,
+        device: dev === 'mobile' ? 'Mobile' : dev === 'tablet' ? 'Tablet' : 'Desktop',
+        source: utmCampaign
+          ? `${utmSource || src} (${utmCampaign})`
+          : src === 'facebook' ? 'Facebook' : src === 'tiktok' ? 'TikTok' : src === 'instagram' ? 'Instagram' : src === 'google' ? 'Google' : 'Direct/QR',
+        location: 'Hà Nội',
+      });
+      if (analyticsData.recentVisits.length > 8) {
+        analyticsData.recentVisits.pop();
+      }
     }
 
-    // Cập nhật lượt truy cập mới nhất
-    analyticsData.recentVisits.unshift({
-      time: 'Vừa xong',
-      path: cleanPath,
-      device: dev === 'mobile' ? 'Mobile' : dev === 'tablet' ? 'Tablet' : 'Desktop',
-      source: src === 'facebook' ? 'Facebook' : src === 'tiktok' ? 'TikTok' : src === 'instagram' ? 'Instagram' : src === 'google' ? 'Google' : 'Direct/QR',
-      location: 'Hà Nội',
-    });
-    if (analyticsData.recentVisits.length > 8) {
-      analyticsData.recentVisits.pop();
+    if (eventName && analyticsData.events[eventName] !== undefined) {
+      analyticsData.events[eventName] += 1;
+      if (eventName === 'purchase') {
+        const key = utmCampaign
+          ? String(utmCampaign).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40)
+          : 'direct_organic';
+        if (analyticsData.campaigns[key]) {
+          analyticsData.campaigns[key].purchases += 1;
+        }
+      }
     }
 
     return NextResponse.json({ success: true });

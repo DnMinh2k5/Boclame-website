@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useInventory } from '@/context/InventoryContext';
+import { usePersonalization } from '@/context/PersonalizationContext';
 import { formatPrice, badgeLabels, badgeClasses } from '@/data/products';
 
 const SPECIMEN_TONE = {
@@ -17,6 +18,8 @@ export default function ProductCard({ product }) {
   const router = useRouter();
   const { addItem, closeCart } = useCart();
   const { stockByProduct } = useInventory();
+  const { isWishlisted, toggleWishlist } = usePersonalization();
+  const wishlisted = isWishlisted(product.id);
   const stock = stockByProduct[product.id]?.stock ?? product.stock;
   const totalStock = stockByProduct[product.id]?.totalStock ?? product.totalStock;
   const stockPercent = totalStock > 0 ? (stock / totalStock) * 100 : 0;
@@ -50,6 +53,23 @@ export default function ProductCard({ product }) {
           ))}
         </div>
       )}
+
+      <button
+        type="button"
+        className={`wishlist-heart-btn ${wishlisted ? 'active' : ''}`}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleWishlist(product.id);
+        }}
+        aria-label={wishlisted ? `Bỏ yêu thích ${product.name}` : `Thêm ${product.name} vào yêu thích`}
+        aria-pressed={wishlisted}
+        title={wishlisted ? 'Đã lưu vào yêu thích' : 'Lưu vào yêu thích'}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill={wishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+      </button>
 
       <Link href={`/san-pham/${product.slug}`} className="product-image-link">
         <div className={`product-image ${toneClass}`}>

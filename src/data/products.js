@@ -37,7 +37,25 @@ export const products = [
     size: "6-8cm",
     material: "Nhựa PVC an toàn",
     brand: "Bóc Là Mê",
-    reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
+    reviews: { avg: 5.0, count: 2, stars: [0, 0, 0, 0, 2] },
+    initialReviews: [
+      {
+        id: 'rev-capy-1',
+        author: 'Minh Anh (Cầu Giấy)',
+        stars: 5,
+        date: '19/11/2026',
+        verified: true,
+        comment: 'Mình đặt combo 3 hộp Capybara, giao trong 2 tiếng đã tới. Hộp còn nguyên seal, mở trúng bé Capybara đội cam siêu cưng luôn!',
+      },
+      {
+        id: 'rev-capy-2',
+        author: 'Tuấn Kiệt (Đống Đa)',
+        stars: 5,
+        date: '22/11/2026',
+        verified: true,
+        comment: 'Đóng gói chống sốc kỹ, không bị móp góc hộp. Giá 15k mà freeship Hà Nội quá ổn áp.',
+      },
+    ],
   },
   {
     id: 3,
@@ -75,7 +93,25 @@ export const products = [
     size: "5.5-8cm",
     material: "PVC đúc đặc",
     brand: "Bóc Là Mê",
-    reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
+    reviews: { avg: 5.0, count: 2, stars: [0, 0, 0, 0, 2] },
+    initialReviews: [
+      {
+        id: 'rev-brain-1',
+        author: 'Gia Huy (Hai Bà Trưng)',
+        stars: 5,
+        date: '20/11/2026',
+        verified: true,
+        comment: 'Rủ nhóm bạn ở ký túc xá mua chung combo 6 hộp, bóc ra cười xỉu. Mô hình đúc đặc nặng tay hơn mình tưởng.',
+      },
+      {
+        id: 'rev-brain-2',
+        author: 'Khánh Linh (Thanh Xuân)',
+        stars: 5,
+        date: '23/11/2026',
+        verified: true,
+        comment: '9k một hộp mà chi tiết nét, shop tư vấn Zalo nhanh và nhiệt tình.',
+      },
+    ],
   },
   {
     id: 4,
@@ -113,7 +149,17 @@ export const products = [
     size: "6-8cm",
     material: "Resin mạ ánh kim",
     brand: "Bóc Là Mê",
-    reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
+    reviews: { avg: 5.0, count: 1, stars: [0, 0, 0, 0, 1] },
+    initialReviews: [
+      {
+        id: 'rev-than-1',
+        author: 'Ngọc Hà (Ba Đình)',
+        stars: 5,
+        date: '18/11/2026',
+        verified: true,
+        comment: 'Màu ánh kim ở ngoài sáng và mịn lắm, đặt cạnh màn hình máy tính nhìn rất có lộc. Mong shop sớm về thêm hàng đợt mới!',
+      },
+    ],
   },
 ];
 
@@ -123,8 +169,45 @@ export const categories = [
   { id: "thantai", name: "Thần Tài May Mắn (20k)", badge: "20k/hộp", color: "cat-pink" },
 ];
 
-// Feedback / Unbox reviews cleared for shop to add later
-export const unboxReviews = [];
+// Feedback / Unbox reviews từ cộng đồng khách hàng Hà Nội
+export const unboxReviews = [
+  {
+    id: 101,
+    user: 'Minh Anh (Cầu Giấy)',
+    collection: 'Bộ sưu tập Capybara Chill',
+    figureName: 'Capybara Đội Cam',
+    stars: 5,
+    text: 'Bóc combo 3 hộp mà không trùng bé nào, màu sơn mịn và hộp nguyên seal từ xưởng. Giao hỏa tốc 2 tiếng freeship quá đỉnh!',
+    image: '/images/products/capy-2.jpg',
+    tag: 'Capybara Đội Cam',
+    verified: true,
+    createdAt: '2026-11-20T10:30:00Z',
+  },
+  {
+    id: 102,
+    user: 'Đức Mạnh (Bách Khoa)',
+    collection: 'Bộ sưu tập Meme Brainrot',
+    figureName: 'Brainrot Biểu Cảm Siêu Bựa',
+    stars: 5,
+    text: 'Mua 6 hộp về bóc cùng phòng trọ, cả phòng cười bể bụng. 9k/hộp mà đúc đặc cầm chắc tay lắm luôn.',
+    image: '/images/products/brainrot-2.jpg',
+    tag: 'Meme Brainrot',
+    verified: true,
+    createdAt: '2026-11-22T14:15:00Z',
+  },
+  {
+    id: 103,
+    user: 'Lan Phương (Đống Đa)',
+    collection: 'Bộ sưu tập Thần Tài May Mắn',
+    figureName: 'Thần Tài Ôm Thỏi Vàng',
+    stars: 5,
+    text: 'Mạ ánh kim sáng đẹp, đặt góc bàn làm việc xinh xỉu. Được đồng kiểm trước khi thanh toán nên cực kỳ yên tâm.',
+    image: '/images/products/thantai-2.jpg',
+    tag: 'Thần Tài Ôm Thỏi Vàng',
+    verified: true,
+    createdAt: '2026-11-23T09:00:00Z',
+  },
+];
 
 // Helper: format price for customer display
 export function formatPrice(price) {

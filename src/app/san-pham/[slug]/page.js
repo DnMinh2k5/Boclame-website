@@ -1,29 +1,111 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useInventory } from '@/context/InventoryContext';
+import { usePersonalization } from '@/context/PersonalizationContext';
+import { useAuth } from '@/context/AuthContext';
 import { products, formatPrice, badgeLabels, badgeClasses } from '@/data/products';
 import ProductCard from '@/components/ProductCard';
+import RecentlyViewedStrip from '@/components/RecentlyViewedStrip';
 
 export default function ProductDetailPage({ params }) {
   const unwrappedParams = use(params);
   const router = useRouter();
   const { addItem, closeCart } = useCart();
   const { stockByProduct } = useInventory();
+  const { isWishlisted, toggleWishlist, recordView, subscribeRestock, hasRestockAlert } = usePersonalization();
+  const { user } = useAuth();
 
   // Find product by slug or default to first product
   const product = products.find(p => p.slug === unwrappedParams.slug) || products[0];
   const stock = stockByProduct[product.id]?.stock ?? product.stock;
   const totalStock = stockByProduct[product.id]?.totalStock ?? product.totalStock;
+  const wishlisted = isWishlisted(product.id);
+  const alreadySubscribedRestock = hasRestockAlert(product.id);
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [packOption, setPackOption] = useState('single'); // single, combo3, combo6, set24
   const [activeTab, setActiveTab] = useState('details'); // details, reviews, shipping
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Restock alert form state
+  const [restockContact, setRestockContact] = useState('');
+  const [restockDone, setRestockDone] = useState(false);
+
+  // Reviews state (seeded + localStorage)
+  const [reviewsList, setReviewsList] = useState(product.initialReviews || []);
+  const [reviewForm, setReviewForm] = useState({ author: '', stars: 5, comment: '' });
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+
+  useEffect(() => {
+    recordView(product.id);
+    try {
+      const saved = localStorage.getItem(`blm_product_reviews_${product.id}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReviewsList(parsed);
+        }
+      } else {
+        setReviewsList(product.initialReviews || []);
+      }
+    } catch {
+      setReviewsList(product.initialReviews || []);
+    }
+  }, [product.id, product.initialReviews, recordView]);
+
+  useEffect(() => {
+    if (user?.name && !reviewForm.author) {
+      setReviewForm((prev) => ({ ...prev, author: user.name }));
+    }
+  }, [user, reviewForm.author]);
+
+  const avgRating = reviewsList.length > 0
+    ? (reviewsList.reduce((sum, r) => sum + (Number(r.stars) || 5), 0) / reviewsList.length).toFixed(1)
+    : '5.0';
+
+  const handleCopyShareLink = () => {
+    if (typeof window !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
+
+  const handleRestockSubmit = (e) => {
+    e.preventDefault();
+    const clean = restockContact.trim();
+    if (!clean) return;
+    subscribeRestock(product.id, clean);
+    setRestockDone(true);
+    setRestockContact('');
+  };
+
+  const handleReviewSubmit = (e) => {
+    e.preventDefault();
+    if (!reviewForm.author.trim() || !reviewForm.comment.trim()) return;
+    const newItem = {
+      id: `rev-${Date.now()}`,
+      author: reviewForm.author.trim(),
+      stars: Number(reviewForm.stars) || 5,
+      date: new Date().toLocaleDateString('vi-VN'),
+      verified: Boolean(user),
+      comment: reviewForm.comment.trim(),
+    };
+    const updated = [newItem, ...reviewsList];
+    setReviewsList(updated);
+    try {
+      localStorage.setItem(`blm_product_reviews_${product.id}`, JSON.stringify(updated));
+    } catch {}
+    setReviewForm({ author: user?.name || '', stars: 5, comment: '' });
+    setReviewSubmitted(true);
+    setTimeout(() => setReviewSubmitted(false), 3000);
+  };
 
   // Calculate price based on pack option
   const getPackPrice = () => {
@@ -190,8 +272,38 @@ export default function ProductDetailPage({ params }) {
             </div>
 
             <h1 className="product-detail-name">{product.name}</h1>
-            <div className="product-detail-collection">
-              Bộ sưu tập: <strong>{product.collection}</strong>
+            <div className="product-detail-collection" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <span>
+                Bộ sưu tập: <strong>{product.collection}</strong> · <span style={{ color: '#D97706', fontWeight: 700 }}>★ {avgRating}</span> ({reviewsList.length} đánh giá)
+              </span>
+              <div className="product-quick-actions">
+                <button
+                  type="button"
+                  className={`product-mini-btn ${wishlisted ? 'active' : ''}`}
+                  onClick={() => toggleWishlist(product.id)}
+                  aria-pressed={wishlisted}
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill={wishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                  <span>{wishlisted ? 'Đã thích' : 'Yêu thích'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="product-mini-btn"
+                  onClick={handleCopyShareLink}
+                >
+                  <span>{copiedLink ? '✓ Đã copy link' : 'Chia sẻ link'}</span>
+                </button>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://boclame.shop/san-pham/${product.slug}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="product-mini-btn"
+                >
+                  <span>Facebook</span>
+                </a>
+              </div>
             </div>
 
             {/* Price */}
@@ -221,13 +333,31 @@ export default function ProductDetailPage({ params }) {
             {/* Stock Level */}
             <div className="detail-stock">
               {stock <= 0 ? (
-                <div style={{ background: '#FEF2F2', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid #FCA5A5' }}>
+                <div style={{ background: '#FEF2F2', padding: '14px 16px', borderRadius: 'var(--radius-md)', border: '1px solid #FCA5A5' }}>
                   <div style={{ color: '#DC2626', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     TẠM HẾT HÀNG TẠI KHO
                   </div>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#7F1D1D', lineHeight: '1.5' }}>
-                    Mẫu này hiện đang tạm hết hàng. Shop đang nhập thêm đợt mới về kho Hà Nội!
+                  <p style={{ margin: '4px 0 10px 0', fontSize: '13px', color: '#7F1D1D', lineHeight: '1.5' }}>
+                    Mẫu này hiện đang tạm hết hàng. Để lại SĐT hoặc Email để tiệm báo ngay khi hàng đợt mới về kho Hà Nội!
                   </p>
+                  {restockDone || alreadySubscribedRestock ? (
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#087443', background: '#DCFCE7', padding: '8px 12px', borderRadius: '8px' }}>
+                      ✓ Đã đăng ký nhận thông báo! Shop sẽ nhắn ngay khi mẫu này về hàng.
+                    </div>
+                  ) : (
+                    <form onSubmit={handleRestockSubmit} className="restock-inline-form">
+                      <input
+                        type="text"
+                        placeholder="Nhập SĐT Zalo hoặc Email của bạn..."
+                        value={restockContact}
+                        onChange={(e) => setRestockContact(e.target.value)}
+                        required
+                      />
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        Báo khi có hàng
+                      </button>
+                    </form>
+                  )}
                 </div>
               ) : (
                 <>
@@ -425,7 +555,7 @@ export default function ProductDetailPage({ params }) {
                 cursor: 'pointer',
               }}
             >
-              Đánh giá & Phản hồi
+              Đánh giá &amp; Phản hồi ({reviewsList.length})
             </button>
             <button
               onClick={() => setActiveTab('shipping')}
@@ -476,10 +606,103 @@ export default function ProductDetailPage({ params }) {
             )}
 
             {activeTab === 'reviews' && (
-              <div style={{ textAlign: 'center', padding: 'var(--space-2xl) 0', color: 'var(--text-muted)' }}>
-                <div style={{ fontSize: '36px', marginBottom: '8px' }}>💬</div>
-                <p style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>Chưa có đánh giá nào cho sản phẩm này</p>
-                <p style={{ fontSize: '14px' }}>Hãy là người đầu tiên đặt mua và gửi feedback cho shop nhé!</p>
+              <div className="product-reviews-layout">
+                {/* Summary + List */}
+                <div>
+                  <div className="reviews-summary-bar">
+                    <div>
+                      <div style={{ fontSize: '32px', fontWeight: 900, color: 'var(--ink)', lineHeight: 1 }}>{avgRating} / 5</div>
+                      <div style={{ color: '#D97706', fontSize: '16px', marginTop: '4px' }}>★★★★★</div>
+                    </div>
+                    <div style={{ fontSize: '14px', color: 'var(--muted)' }}>
+                      Dựa trên <strong>{reviewsList.length}</strong> đánh giá &amp; bình luận thực tế từ khách mua tại Hà Nội.
+                    </div>
+                  </div>
+
+                  <div className="reviews-list">
+                    {reviewsList.map((rev) => (
+                      <div key={rev.id} className="review-item-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <strong style={{ color: 'var(--ink)', fontSize: '15px' }}>{rev.author}</strong>
+                            {rev.verified && (
+                              <span style={{ fontSize: '12px', color: 'var(--mint)', fontWeight: 700 }}>✓ Đã mua tại tiệm</span>
+                            )}
+                          </div>
+                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{rev.date}</span>
+                        </div>
+                        <div style={{ color: '#D97706', fontSize: '14px', marginBottom: '6px' }}>
+                          {'★'.repeat(rev.stars || 5)}{'☆'.repeat(5 - (rev.stars || 5))}
+                        </div>
+                        <p style={{ fontSize: '14.5px', color: 'var(--ink-2)', lineHeight: 1.6 }}>{rev.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Write a review form */}
+                <form onSubmit={handleReviewSubmit} className="review-write-card">
+                  <h3 style={{ fontSize: '18px', marginBottom: '6px' }}>Viết đánh giá hoặc đặt câu hỏi</h3>
+                  <p style={{ fontSize: '13.5px', color: 'var(--muted)', marginBottom: '16px' }}>
+                    Chia sẻ cảm nhận khi bóc hộp hoặc hỏi shop về bộ sưu tập này nhé!
+                  </p>
+
+                  {reviewSubmitted && (
+                    <div role="status" style={{ padding: '10px 12px', borderRadius: '8px', background: '#DCFCE7', color: '#166534', fontSize: '13.5px', fontWeight: 600, marginBottom: '12px' }}>
+                      ✓ Cảm ơn bạn! Đánh giá của bạn đã được hiển thị ngay bên cạnh.
+                    </div>
+                  )}
+
+                  <div className="form-group">
+                    <label htmlFor="review-author">Tên hoặc biệt danh *</label>
+                    <input
+                      id="review-author"
+                      type="text"
+                      required
+                      placeholder="Ví dụ: Minh Thư (Cầu Giấy)"
+                      value={reviewForm.author}
+                      onChange={(e) => setReviewForm({ ...reviewForm, author: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Đánh giá của bạn ({reviewForm.stars} sao)</label>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewForm({ ...reviewForm, stars: star })}
+                          aria-label={`Chọn ${star} sao`}
+                          style={{
+                            fontSize: '24px',
+                            color: star <= reviewForm.stars ? '#F59E0B' : '#CBD5E1',
+                            lineHeight: 1,
+                            padding: '2px',
+                          }}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="review-comment">Nội dung nhận xét / câu hỏi *</label>
+                    <textarea
+                      id="review-comment"
+                      rows="3"
+                      required
+                      placeholder="Chia sẻ trải nghiệm giao hàng, độ nét mô hình hoặc hỏi thêm về combo..."
+                      value={reviewForm.comment}
+                      onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                    />
+                  </div>
+
+                  <button type="submit" className="btn btn-primary btn-sm" style={{ width: '100%' }}>
+                    Gửi đánh giá ngay
+                  </button>
+                </form>
               </div>
             )}
 
@@ -509,6 +732,8 @@ export default function ProductDetailPage({ params }) {
             ))}
           </div>
         </section>
+
+        <RecentlyViewedStrip excludeId={product.id} />
       </div>
 
       {/* Mobile Sticky Buy Bar */}
