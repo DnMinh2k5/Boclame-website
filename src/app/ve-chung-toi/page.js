@@ -1,235 +1,153 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import SocialLinks from '@/components/SocialLinks';
 
 export const metadata = {
-  title: 'Về Chúng Tôi – BÓC LÀ MÊ | Sứ Mệnh, Tầm Nhìn & Giá Trị Cốt Lõi',
-  description: 'BÓC LÀ MÊ chuyên cung cấp mô hình Blindbox & Art Toy chính hãng 100% nguyên seal tại Hà Nội. Khám phá sứ mệnh, tầm nhìn và giá trị cốt lõi của chúng tôi.',
+  title: 'Câu Chuyện Thương Hiệu & Sứ Mệnh – BÓC LÀ MÊ',
+  description: 'Khám phá câu chuyện thương hiệu BÓC LÀ MÊ: Vì sao chúng tôi chỉ bán hộp mù nguyên seal từ xưởng, không soi đèn, không cân hộp và freeship 100% nội thành Hà Nội.',
 };
 
 export default function AboutPage() {
   return (
-    <div className="about-page" style={{ padding: 'var(--space-3xl) 0 var(--space-4xl)' }}>
-      <div className="container" style={{ maxWidth: '1000px' }}>
-        {/* Breadcrumb */}
-        <nav className="breadcrumb" aria-label="Breadcrumb" style={{ marginBottom: 'var(--space-xl)' }}>
+    <div className="section">
+      <div className="container" style={{ maxWidth: '1040px' }}>
+        <nav className="breadcrumb" aria-label="Breadcrumb">
           <Link href="/">Trang chủ</Link>
-          <span className="separator">/</span>
-          <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>Về chúng tôi</span>
+          <span>/</span>
+          <span style={{ color: 'var(--ink)', fontWeight: '700' }}>Câu chuyện thương hiệu</span>
         </nav>
 
-        {/* 1. Header Banner */}
-        <div style={{
-          background: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)',
-          borderRadius: 'var(--radius-2xl)',
-          padding: 'var(--space-3xl) var(--space-xl)',
-          color: '#FFFFFF',
-          textAlign: 'center',
-          boxShadow: 'var(--shadow-md)',
-          marginBottom: 'var(--space-2xl)',
-        }}>
-          <h1 style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: 'clamp(26px, 4vw, 38px)',
-            fontWeight: '900',
-            lineHeight: 1.25,
-            marginBottom: '12px',
-            color: '#FFFFFF',
-          }}>
-            BÓC LÀ MÊ – Tiệm Hộp Mù Blindbox & Art Toy
-          </h1>
-
-          <p style={{
-            fontSize: 'clamp(15px, 2vw, 16.5px)',
-            lineHeight: 1.6,
-            maxWidth: '680px',
-            margin: '0 auto 20px',
-            opacity: 0.95,
-          }}>
-            Chuyên cung cấp mô hình blindbox chính hãng nguyên seal tại Hà Nội. Chúng tôi tập trung vào trải nghiệm mở hộp chân thực, tính minh bạch và mức giá hợp lý cho mọi khách hàng.
+        <div className="page-hero-band">
+          <h1>Câu Chuyện Thương Hiệu BÓC LÀ MÊ</h1>
+          <p style={{ marginBottom: '24px' }}>
+            Ra đời từ sự thất vọng khi từng mua phải những hộp mù bị soi đèn, cân ký và tráo mẫu Secret. Bóc Là Mê được lập nên tại Hà Nội để trả lại giá trị nguyên bản nhất của Blindbox: sự bất ngờ công bằng cho tất cả mọi người.
           </p>
-
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link
-              href="/san-pham"
-              className="btn"
-              style={{
-                background: '#FFFFFF',
-                color: 'var(--cta-primary)',
-                fontWeight: '800',
-                padding: '10px 24px',
-                borderRadius: 'var(--radius-full)',
-              }}
-            >
-              Xem sản phẩm từ 9k →
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <Link href="/san-pham" className="btn btn-primary">
+              Xem các mẫu từ 9k
             </Link>
-            <Link
-              href="/tra-cuu-don-hang"
-              className="btn"
-              style={{
-                background: 'rgba(255, 255, 255, 0.15)',
-                color: '#FFFFFF',
-                borderColor: 'rgba(255, 255, 255, 0.3)',
-                fontWeight: '700',
-                padding: '10px 22px',
-                borderRadius: 'var(--radius-full)',
-              }}
-            >
-              Tra cứu đơn hàng
+            <Link href="/faq" className="btn btn-outline">
+              Giải đáp thắc mắc
             </Link>
           </div>
         </div>
 
-        {/* 2. Key Metrics Bar (Sonat Style) */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          marginBottom: 'var(--space-2xl)',
-        }}>
-          <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
-            <div style={{ fontSize: '26px', fontWeight: '900', color: 'var(--cta-primary)', fontFamily: 'var(--font-heading)' }}>100%</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '600', marginTop: '2px' }}>Nguyên Seal Từ Xưởng</div>
+        {/* Key Numbers */}
+        <div className="story-metrics" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', marginBottom: '56px' }}>
+          <div style={{ background: '#FFFFFF', padding: '24px', borderRadius: 'var(--radius-md)' }}>
+            <div className="story-metric-value" style={{ color: 'var(--accent)' }}>100%</div>
+            <div className="story-metric-label">Nguyên seal trực tiếp từ xưởng</div>
           </div>
-          <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
-            <div style={{ fontSize: '26px', fontWeight: '900', color: 'var(--accent-green)', fontFamily: 'var(--font-heading)' }}>0 ĐỒNG</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '600', marginTop: '2px' }}>Freeship Mọi Đơn Hà Nội</div>
+          <div style={{ background: '#FFFFFF', padding: '24px', borderRadius: 'var(--radius-md)' }}>
+            <div className="story-metric-value">0đ</div>
+            <div className="story-metric-label">Freeship toàn bộ nội thành Hà Nội</div>
           </div>
-          <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
-            <div style={{ fontSize: '26px', fontWeight: '900', color: 'var(--accent-pink)', fontFamily: 'var(--font-heading)' }}>48 GIỜ</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '600', marginTop: '2px' }}>Đổi Mới 1-1 Nếu Lỗi Vận Chuyển</div>
+          <div style={{ background: '#FFFFFF', padding: '24px', borderRadius: 'var(--radius-md)' }}>
+            <div className="story-metric-value" style={{ color: 'var(--accent)' }}>48h</div>
+            <div className="story-metric-label">Đổi mới 1-1 nếu lỗi vận chuyển</div>
           </div>
-          <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
-            <div style={{ fontSize: '26px', fontWeight: '900', color: 'var(--accent-orange)', fontFamily: 'var(--font-heading)' }}>2 - 4H</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '600', marginTop: '2px' }}>Giao Hỏa Tốc Nội Thành</div>
+          <div style={{ background: '#FFFFFF', padding: '24px', borderRadius: 'var(--radius-md)' }}>
+            <div className="story-metric-value">2–4h</div>
+            <div className="story-metric-label">Giao nhanh hỏa tốc trong ngày</div>
           </div>
         </div>
 
-        {/* 3. Sứ Mệnh & Tầm Nhìn */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-xl)', marginBottom: 'var(--space-2xl)' }}>
-          {/* Sứ mệnh */}
-          <div style={{
-            background: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            padding: 'var(--space-xl)',
-            border: '1px solid var(--border-light)',
-            boxShadow: 'var(--shadow-sm)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span style={{ fontSize: '22px' }}>🎯</span>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', margin: 0, color: 'var(--cta-primary)' }}>
-                Sứ Mệnh
+        {/* Editorial Brand Story */}
+        <section style={{ background: '#FFFFFF', padding: '40px 32px', borderRadius: 'var(--radius-md)', marginBottom: '48px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '40px', alignItems: 'center', marginBottom: '40px' }}>
+            <div>
+              <h2 style={{ fontSize: 'var(--t-h2)', marginBottom: '16px' }}>
+                Vì sao phải là “Nguyên Seal Tuyệt Đối”?
               </h2>
+              <p style={{ color: 'var(--ink-body)', lineHeight: 1.7, marginBottom: '14px' }}>
+                Chúng tôi bắt đầu chơi Art Toy và hộp mù Blindbox từ những ngày phong trào mới nhen nhóm ở Hà Nội. Cảm giác cầm chiếc hộp nhỏ trên tay, lắc nhẹ nghe tiếng va chạm lách cách rồi hồi hộp rạch từng đường keo là niềm vui giải tỏa áp lực vô giá sau giờ học và làm việc.
+              </p>
+              <p style={{ color: 'var(--ink-body)', lineHeight: 1.7 }}>
+                Thế nhưng, thị trường dần xuất hiện những mặt trái: dùng đèn pin soi xuyên vỏ, cân tiểu ly phân loại trọng lượng để rút sạch các mẫu hiếm (Secret), chỉ để lại mẫu thường cho khách mua sau. Bóc Là Mê ra đời để bảo vệ sự công bằng và niềm vui khui hộp đúng nghĩa.
+              </p>
+              <blockquote className="story-quote">
+                “Nếu không thể đảm bảo một hộp mù nguyên vẹn và ngẫu nhiên tuyệt đối, chúng tôi thà không bán chiếc hộp đó.”
+              </blockquote>
             </div>
-            <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '10px' }}>
-              Bán hộp mù đúng giá, đúng chất, để ai cũng có thể chơi.
-            </p>
-            <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-              <li>Hàng nguyên seal, không bóc trước.</li>
-              <li>Giá từ 9k — học sinh, sinh viên mua thoải mái.</li>
-              <li>Không soi đèn, không cân hộp chọn mẫu.</li>
-            </ul>
+
+            <div className="specimen-frame specimen-tone-sand">
+              <div className="specimen-frame-media">
+                <Image
+                  src="/images/product-capybara-display.jpg"
+                  alt="Kệ hộp mù Capybara nguyên seal tại Bóc Là Mê Hà Nội"
+                  width={480}
+                  height={480}
+                />
+              </div>
+              <p style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--t-small)', color: 'var(--muted)', marginTop: '12px' }}>
+                Nguyên set 24 hộp Capybara nguyên seal niêm phong từ xưởng tại kho Hà Nội.
+              </p>
+            </div>
           </div>
 
-          {/* Tầm nhìn */}
-          <div style={{
-            background: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            padding: 'var(--space-xl)',
-            border: '1px solid var(--border-light)',
-            boxShadow: 'var(--shadow-sm)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span style={{ fontSize: '22px' }}>🔭</span>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', margin: 0, color: 'var(--accent-green)' }}>
-                Tầm Nhìn
-              </h2>
-            </div>
-            <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '10px' }}>
-              Địa chỉ mua blindbox uy tín nhất Hà Nội.
-            </p>
-            <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-              <li>Bán đúng giá, đóng gói kỹ, giao nhanh.</li>
-              <li>Cập nhật mẫu mới liên tục (Capybara, Brainrot, Zootopia...).</li>
-              <li>Xây dựng cộng đồng chơi mô hình trao đổi mẫu trùng.</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* 4. Shop Cam Kết */}
-        <section style={{
-          background: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
-          padding: 'var(--space-2xl)',
-          border: '1px solid var(--border-light)',
-          marginBottom: 'var(--space-2xl)',
-          boxShadow: 'var(--shadow-sm)',
-        }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', margin: '0 0 var(--space-lg)', color: 'var(--text-primary)' }}>
-            Shop Cam Kết
-          </h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-md)' }}>
-            <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                🔒 Hàng thật
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Nguyên seal từ xưởng. Không soi, không cân, không tráo.
+          <h3 style={{ fontSize: 'var(--t-lead)', marginBottom: '20px' }}>
+            Ba nguyên tắc bất di bất dịch của tiệm
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
+            <div style={{ background: 'var(--bg)', padding: '22px', borderRadius: 'var(--radius-sm)' }}>
+              <h4 style={{ fontSize: 'var(--t-body)', marginBottom: '8px' }}>Niêm phong và bọc chống sốc 3 lớp</h4>
+              <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-body)', lineHeight: 1.6 }}>
+                Hộp từ xưởng đóng thùng thế nào, đến tay bạn nguyên vẹn như thế — quấn thêm 3 lớp bóng khí bảo vệ góc hộp trước khi giao.
               </p>
             </div>
 
-            <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                📦 Đóng gói kỹ
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Bọc 3 lớp chống sốc, đến tay bạn nguyên vẹn.
+            <div style={{ background: 'var(--bg)', padding: '22px', borderRadius: 'var(--radius-sm)' }}>
+              <h4 style={{ fontSize: 'var(--t-body)', marginBottom: '8px' }}>Giá thực từ 9k – ai cũng có thể chơi</h4>
+              <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-body)', lineHeight: 1.6 }}>
+                Hộp mù không nhất thiết phải là thú vui đắt đỏ. Từ 9k bạn đã có thể sở hữu một mô hình meme vui nhộn để bàn học hay tặng bạn bè.
               </p>
             </div>
 
-            <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                🚚 Freeship
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Miễn phí ship mọi đơn Hà Nội. Lỗi ship đổi mới trong 48h.
-              </p>
-            </div>
-
-            <div style={{ background: '#F8F9FC', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '16px', fontWeight: '800', color: 'var(--cta-primary)', marginBottom: '8px' }}>
-                💰 Giá tốt
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6, margin: 0 }}>
-                Từ 9k/hộp, mua combo rẻ hơn. Không nói quá.
+            <div style={{ background: 'var(--bg)', padding: '22px', borderRadius: 'var(--radius-sm)' }}>
+              <h4 style={{ fontSize: 'var(--t-body)', marginBottom: '8px' }}>Đứng về phía khách hàng trong 48h</h4>
+              <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-body)', lineHeight: 1.6 }}>
+                Lỗi bể vỡ do vận chuyển hay lỗi sản xuất? Đổi mới 1-1 ngay trong 48 giờ, không vòng vo hay làm khó người mua.
               </p>
             </div>
           </div>
         </section>
 
-        {/* 5. Contact Block */}
-        <div style={{
-          background: '#FAF5FF',
-          border: '1px solid #E9D5FF',
-          borderRadius: 'var(--radius-xl)',
-          padding: 'var(--space-2xl) var(--space-xl)',
-          textAlign: 'center',
-        }}>
-          <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', marginBottom: '8px', color: 'var(--cta-primary)' }}>
-            Thông Tin Liên Hệ Chính Thức
-          </h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14.5px', maxWidth: '520px', margin: '0 auto 18px', lineHeight: 1.6 }}>
-            Nếu bạn cần tư vấn sản phẩm, hỗ trợ đơn hàng hoặc hợp tác, hãy liên hệ với chúng tôi qua các kênh dưới đây:
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-            <SocialLinks className="footer-social" />
+        {/* Mission & Vision */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '48px' }}>
+          <div style={{ background: '#FFFFFF', padding: '28px', borderRadius: 'var(--radius-md)' }}>
+            <h2 style={{ fontSize: 'var(--t-lead)', marginBottom: '10px' }}>Sứ Mệnh Phục Vụ</h2>
+            <p style={{ fontWeight: '700', color: 'var(--ink)', marginBottom: '8px' }}>
+              Bán hộp mù đúng giá, đúng chất, bảo vệ trọn vẹn niềm vui bất ngờ.
+            </p>
+            <p style={{ color: 'var(--ink-body)', lineHeight: 1.65 }}>
+              Mang lại những giây phút háo hức thuần khiết nhất cho học sinh, sinh viên và dân văn phòng tại Hà Nội với chi phí hợp lý và dịch vụ giao nhanh miễn phí.
+            </p>
           </div>
 
-          <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center', fontSize: '13.5px', color: 'var(--text-muted)' }}>
-            <span>Hotline / Zalo: <strong style={{ color: 'var(--text-primary)' }}>0335 677 228</strong></span>
-            <span>Email: <strong style={{ color: 'var(--text-primary)' }}>contact@boclame.shop</strong></span>
-            <span>Khu vực phục vụ: <strong style={{ color: 'var(--text-primary)' }}>Nội thành Hà Nội</strong></span>
+          <div style={{ background: '#FFFFFF', padding: '28px', borderRadius: 'var(--radius-md)' }}>
+            <h2 style={{ fontSize: 'var(--t-lead)', marginBottom: '10px' }}>Tầm Nhìn Dài Hạn</h2>
+            <p style={{ fontWeight: '700', color: 'var(--ink)', marginBottom: '8px' }}>
+              Điểm đến tin cậy về Blindbox &amp; Art Toy mini tại Hà Nội.
+            </p>
+            <p style={{ color: 'var(--ink-body)', lineHeight: 1.65 }}>
+              Xây dựng cộng đồng sưu tầm lành mạnh, liên tục cập nhật các dòng mô hình mới và là nơi người chơi yên tâm trao đổi mẫu trùng.
+            </p>
+          </div>
+        </div>
+
+        {/* Contact Block */}
+        <div style={{ background: 'var(--surface)', padding: '36px 28px', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+          <h2 style={{ fontSize: 'var(--t-lead)', marginBottom: '8px' }}>Đồng Hành Cùng Bóc Là Mê</h2>
+          <p style={{ color: 'var(--ink-body)', maxWidth: '52ch', margin: '0 auto 18px', lineHeight: 1.6 }}>
+            Cần tư vấn bộ sưu tập, kiểm tra đơn hàng hay hợp tác nhập sỉ? Kết nối với chúng tôi qua các kênh chính thức:
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '18px' }}>
+            <SocialLinks />
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', justifyContent: 'center', fontFamily: 'var(--font-heading)', fontSize: 'var(--t-small)', color: 'var(--ink-body)' }}>
+            <span>Hotline / Zalo: <strong style={{ color: 'var(--ink)' }}>0335 677 228</strong></span>
+            <span>Email: <strong style={{ color: 'var(--ink)' }}>contact@boclame.shop</strong></span>
+            <span>Địa bàn: <strong style={{ color: 'var(--ink)' }}>Nội thành Hà Nội</strong></span>
           </div>
         </div>
       </div>

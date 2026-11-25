@@ -10,8 +10,8 @@ import FloatingChat from '@/components/FloatingChat';
 import Analytics from '@/components/Analytics';
 
 export const metadata = {
-  title: 'BÓC LÀ MÊ – Túi Mù Blind Box Mini Giá Rẻ Hà Nội',
-  description: 'Shop túi mù blind box uy tín tại Hà Nội. Giá từ 9k/hộp: Brainrot, Capybara, Thần Tài. Bán lẻ, combo 3, combo 6, nguyên set 24 hộp. Freeship 100% nội thành Hà Nội.',
+  title: 'BÓC LÀ MÊ – Tiệm Hộp Mù Blind Box Mini Nguyên Seal Hà Nội',
+  description: 'Shop túi mù blind box mini uy tín tại Hà Nội: Meme Brainrot 9k, Capybara 15k, Thần Tài 20k. Hàng nguyên seal 100%, freeship nội thành Hà Nội.',
   keywords: 'túi mù, blind box, hộp mù, capybara, brainrot, thần tài, bóc là mê, hà nội freeship',
   icons: {
     icon: '/images/logo-icon.png',
@@ -26,7 +26,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#7C3AED',
+  themeColor: '#0d7480',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -35,14 +35,19 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/png" href="/images/logo-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap"
           rel="stylesheet"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.documentElement.classList.add('js');`,
+          }}
         />
       </head>
       <body>

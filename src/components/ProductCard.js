@@ -7,6 +7,13 @@ import { useCart } from '@/context/CartContext';
 import { useInventory } from '@/context/InventoryContext';
 import { formatPrice, badgeLabels, badgeClasses } from '@/data/products';
 
+const SPECIMEN_TONE = {
+  capybara: 'specimen-tone-sand',
+  brainrot: 'specimen-tone-sage',
+  thantai: 'specimen-tone-rose',
+  zootopia: 'specimen-tone-frost',
+};
+
 export default function ProductCard({ product }) {
   const router = useRouter();
   const { addItem, closeCart } = useCart();
@@ -15,6 +22,7 @@ export default function ProductCard({ product }) {
   const totalStock = stockByProduct[product.id]?.totalStock ?? product.totalStock;
   const stockPercent = totalStock > 0 ? (stock / totalStock) * 100 : 0;
   const isLow = stockPercent < 25;
+  const toneClass = SPECIMEN_TONE[product.category] || 'specimen-tone-frost';
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -33,8 +41,7 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="product-card">
-      {/* Badges */}
+    <article className="product-card" data-reveal>
       {product.badges && product.badges.length > 0 && (
         <div className="product-badge">
           {product.badges.map(badge => (
@@ -45,108 +52,61 @@ export default function ProductCard({ product }) {
         </div>
       )}
 
-      {/* Image */}
-      <Link href={`/san-pham/${product.slug}`} style={{ position: 'relative', display: 'block' }}>
-        <div className="product-image" style={{ position: 'relative' }}>
+      <Link href={`/san-pham/${product.slug}`} className="product-image-link">
+        <div className={`product-image ${toneClass}`}>
           <Image
             src={product.image}
             alt={product.name}
-            width={300}
-            height={300}
+            width={360}
+            height={360}
             loading="lazy"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              filter: stock <= 0 ? 'grayscale(50%) opacity(0.85)' : 'none',
-              transition: 'all 0.3s ease'
-            }}
+            className={stock <= 0 ? 'product-img-out' : ''}
           />
           {stock <= 0 && (
-            <div style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              background: 'rgba(15, 23, 42, 0.88)',
-              color: '#FFFFFF',
-              fontWeight: '700',
-              fontSize: '12px',
-              letterSpacing: '0.8px',
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-full)',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
-              textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
-              pointerEvents: 'none'
-            }}>
-              Tạm hết hàng
-            </div>
+            <div className="product-soldout-tag">Tạm hết hàng</div>
           )}
         </div>
       </Link>
 
-      {/* Info */}
       <div className="product-info">
-        <Link href={`/san-pham/${product.slug}`}>
-          <div className="product-collection" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Link href={`/san-pham/${product.slug}`} className="product-meta-link">
+          <div className="product-collection">
             <span>{product.collection}</span>
-            <span style={{ fontSize: '11px', fontWeight: '700', background: 'rgba(124, 77, 255, 0.1)', color: 'var(--cta-primary)', padding: '2px 6px', borderRadius: '4px' }}>
-              {product.code}
-            </span>
+            <span className="product-sku">{product.code}</span>
           </div>
           <h3 className="product-name">{product.name}</h3>
         </Link>
 
-        {/* Price */}
-        <div className="product-price" style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+        <div className="product-price">
           <span className="price-current">{formatPrice(product.price)}</span>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>/{product.unit || 'Hộp'}</span>
+          <span className="price-unit">/{product.unit || 'Hộp'}</span>
           {product.originalPrice && (
-            <span className="price-original" style={{ marginLeft: '6px' }}>{formatPrice(product.originalPrice)}</span>
+            <span className="price-original">{formatPrice(product.originalPrice)}</span>
           )}
         </div>
 
-        {/* Stock bar */}
         <div className="stock-bar-wrap">
-          {stock <= 0 ? (
-            <div className="stock-text" style={{ color: '#DC2626', fontWeight: '700' }}>
-              Tạm hết hàng (0/{totalStock} {product.unit || 'hộp'})
-            </div>
-          ) : (
-            <div className="stock-text">
-              Còn {stock}/{totalStock} {product.unit || 'hộp'}
-            </div>
-          )}
+          <div className={`stock-text ${stock <= 0 ? 'out' : ''}`}>
+            {stock <= 0
+              ? `Tạm hết hàng (0/${totalStock})`
+              : `Còn ${stock}/${totalStock} ${product.unit || 'hộp'}`}
+          </div>
           <div className="stock-bar">
             <div
-              className={`stock-bar-fill ${stock <= 0 ? '' : isLow ? 'low' : ''}`}
-              style={{
-                width: `${stock <= 0 ? 0 : stockPercent}%`,
-                background: stock <= 0 ? '#DC2626' : undefined
-              }}
+              className={`stock-bar-fill ${stock <= 0 ? 'out' : isLow ? 'low' : ''}`}
+              style={{ width: `${stock <= 0 ? 0 : stockPercent}%` }}
             />
           </div>
         </div>
 
-        {/* Actions */}
         <div className="product-actions">
           {stock <= 0 ? (
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-disabled btn-sm"
               disabled
-              style={{
-                width: '100%',
-                justifyContent: 'center',
-                background: '#F3F4F6',
-                color: '#9CA3AF',
-                borderColor: '#E5E7EB',
-                cursor: 'not-allowed',
-                fontWeight: '600'
-              }}
             >
-              Tạm Hết Hàng
+              Tạm hết hàng
             </button>
           ) : (
             <>
@@ -170,6 +130,6 @@ export default function ProductCard({ product }) {
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -1,295 +1,283 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ProductCard from '@/components/ProductCard';
-import { products, categories, unboxReviews } from '@/data/products';
+import { products, categories, formatPrice } from '@/data/products';
+
+const SPECIMEN_TONES = {
+  capybara: 'specimen-tone-sand',
+  brainrot: 'specimen-tone-sage',
+  thantai: 'specimen-tone-rose',
+  zootopia: 'specimen-tone-frost',
+};
+
+const PROCESS_TILES = [
+  {
+    key: 'choose',
+    sizeClass: 'grow-tile-sm',
+    image: '/images/products/capy-1.jpg',
+    alt: 'Mô hình Capybara trong bộ sưu tập hộp mù Bóc Là Mê',
+    title: 'Chọn hộp và quy cách',
+    desc: 'Chọn bộ sưu tập yêu thích từ 9k/hộp lẻ hoặc combo 3, 6 và nguyên set 24 hộp tiết kiệm.',
+  },
+  {
+    key: 'pack',
+    sizeClass: 'grow-tile-md',
+    image: '/images/products/brainrot-1.jpg',
+    alt: 'Mô hình Meme Brainrot nguyên seal đóng gói cẩn thận',
+    title: 'Đóng gói 3 lớp, freeship 2–4h',
+    desc: 'Bọc bóng khí chống sốc trong hộp carton cứng, giao hỏa tốc miễn phí mọi quận nội thành Hà Nội.',
+  },
+  {
+    key: 'unbox',
+    sizeClass: 'grow-tile-lg',
+    image: '/images/products/thantai-1.jpg',
+    alt: 'Mô hình Thần Tài mạ ánh kim mở trực tiếp từ hộp mù',
+    title: 'Kiểm hàng và tự tay bóc seal',
+    desc: 'Đồng kiểm kiện hàng trước khi thanh toán COD và tận hưởng trọn vẹn khoảnh khắc khui mẫu ngẫu nhiên.',
+  },
+];
+
+const HOME_FAQS = [
+  {
+    q: 'Hộp mù tại Bóc Là Mê có bị soi đèn hay cân chọn mẫu Secret không?',
+    a: 'Tuyệt đối không. 100% hộp và túi mù đều giữ nguyên seal niêm phong từ xưởng, bốc ngẫu nhiên khi đóng đơn để đảm bảo xác suất trúng mẫu hiếm công bằng nhất.',
+  },
+  {
+    q: 'Shop có giao hàng ngoài khu vực Hà Nội không?',
+    a: 'Hiện tại Bóc Là Mê phục vụ riêng nội thành Hà Nội nhằm đảm bảo giao nhanh hỏa tốc trong 2–4 giờ và miễn phí vận chuyển 100% cho mọi đơn hàng.',
+  },
+  {
+    q: 'Phí giao hàng tại Hà Nội được tính như thế nào?',
+    a: 'Miễn phí vận chuyển (Freeship 100%) cho toàn bộ đơn hàng nội thành Hà Nội, không giới hạn giá trị tối thiểu và không cần nhập mã giảm giá.',
+  },
+  {
+    q: 'Tôi có được kiểm tra kiện hàng trước khi thanh toán không?',
+    a: 'Có. Bạn được kiểm tra tình trạng nguyên vẹn của thùng carton và tem niêm phong bên ngoài trước khi thanh toán tiền mặt (COD).',
+  },
+  {
+    q: 'Chính sách đổi trả nếu hộp hoặc mô hình bị hư hại khi vận chuyển?',
+    a: 'Shop hỗ trợ đổi mới 1-1 miễn phí trong 48 giờ nếu sản phẩm bị bể vỡ do vận chuyển hoặc lỗi kỹ thuật từ xưởng (chỉ cần có video khui kiện hàng).',
+  },
+];
 
 export default function Home() {
-  const [openFaq, setOpenFaq] = useState(null);
+  const [activeSpecimenIdx, setActiveSpecimenIdx] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [openFaq, setOpenFaq] = useState(0);
+
+  const activeSpecimen = products[activeSpecimenIdx] || products[0];
+  const activeTone = SPECIMEN_TONES[activeSpecimen.category] || 'specimen-tone-frost';
 
   const filteredProducts = selectedCategory === 'all'
     ? products
-    : products.filter(p => p.category === selectedCategory);
+    : products.filter((p) => p.category === selectedCategory);
 
-  const toggleFaq = (index) => {
-    setOpenFaq(openFaq === index ? null : index);
-  };
-
-  const faqs = [
-    {
-      q: "Shop có giao hàng ngoài Hà Nội không?",
-      a: "Hiện tại shop chỉ nhận giao hàng tại khu vực nội thành Hà Nội để đảm bảo thời gian giao nhanh trong ngày và miễn phí ship 100% cho mọi đơn hàng."
-    },
-    {
-      q: "Hộp mù có bị bóc hoặc soi trước không?",
-      a: "Shop cam kết 100% các hộp đều nguyên seal niêm phong từ xưởng, không bóc trước, không soi đèn chọn mẫu. Bạn tự tay bóc seal hoàn toàn."
-    },
-    {
-      q: "Phí ship tại Hà Nội tính thế nào?",
-      a: "Miễn phí vận chuyển (Freeship 100%) cho tất cả đơn hàng tại Hà Nội, không phân biệt giá trị đơn."
-    },
-    {
-      q: "Có được kiểm tra hàng khi nhận không?",
-      a: "Có, bạn được kiểm tra tình trạng nguyên vẹn của kiện hàng và tem niêm phong bên ngoài trước khi thanh toán tiền mặt (COD)."
-    },
-    {
-      q: "Chính sách đổi trả nếu hộp bị hỏng khi giao?",
-      a: "Nếu hộp hoặc mô hình bên trong bị bể vỡ do vận chuyển, bạn chỉ cần liên hệ shop để được hỗ trợ đổi mới ngay lập tức."
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll('[data-reveal]'));
+    if (!els.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('is-in'));
+      return;
     }
-  ];
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
+
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [selectedCategory]);
 
   return (
     <div className="home-page">
-      {/* 1. Hero Section */}
+      {/* 1. HERO – The Specimen Catalogue with Interactive Live Previewer */}
       <section className="hero">
         <div className="container">
-          <div className="hero-inner">
+          <div className="hero-grid">
             <div className="hero-content">
-              <div className="hero-badge-pill">
-                <span className="badge-dot" style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-green)', display: 'inline-block' }}></span>
-                <span>CHUYÊN HỘP MÙ HÀ NỘI • FREESHIP 100%</span>
-              </div>
               <h1 className="hero-title">
-                Hộp Mù Blind Box Mini – <span className="highlight">Càng Bóc Càng Mê</span>
+                Hộp Mù Blind Box Mini Hà Nội
               </h1>
               <p className="hero-subtitle">
-                Chuyên blindbox hộp mù Capybara, Meme Brainrot, Thần Tài giá chỉ từ 9k. Hàng nguyên seal 100%, freeship hỏa tốc nội thành Hà Nội.
+                Tiệm mô hình hộp mù nguyên seal từ xưởng — Meme Brainrot 9k, Capybara 15k, Thần Tài 20k. Giao hỏa tốc 2–4h, freeship toàn bộ nội thành Hà Nội.
               </p>
               <div className="hero-ctas">
                 <Link href="/san-pham" className="btn btn-primary btn-lg" id="hero-cta-shop">
                   Xem tất cả mẫu từ 9k
                 </Link>
-                <Link href="/tra-cuu-don-hang" className="btn btn-secondary btn-lg" id="hero-cta-tracking" style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)' }}>
-                  Tra cứu đơn hàng
+                <Link href="/ve-chung-toi" className="btn btn-secondary btn-lg" id="hero-cta-story">
+                  Câu chuyện thương hiệu
                 </Link>
               </div>
-              <div className="hero-trust">
-                <span><span className="check">✓</span> 100% Nguyên seal</span>
-                <span><span className="check">✓</span> Freeship nội thành Hà Nội</span>
-                <span><span className="check">✓</span> Kiểm hàng trước khi thanh toán</span>
+              <div className="hero-facts">
+                <span>100% nguyên seal từ xưởng</span>
+                <span>Freeship nội thành Hà Nội</span>
+                <span>Đồng kiểm trước khi thanh toán</span>
               </div>
             </div>
 
-            <div className="hero-image-showcase">
-              <div className="hero-image-card">
-                <Image
-                  src="/images/product-capybara-display.jpg"
-                  alt="Bộ sưu tập hộp mù Bóc Là Mê"
-                  width={560}
-                  height={560}
-                  priority
-                  className="hero-main-photo"
-                />
-                <div className="hero-card-tag top-left">
-                  <span className="tag-pulse"></span>
-                  <span>Bán chạy nhất</span>
+            <div className="hero-specimen-stage" aria-label="Xem nhanh bộ sưu tập hộp mù">
+              <div className={`specimen-frame ${activeTone}`}>
+                <div className="specimen-frame-media">
+                  <Image
+                    key={activeSpecimen.id}
+                    src={activeSpecimen.image}
+                    alt={activeSpecimen.name}
+                    width={540}
+                    height={540}
+                    priority
+                  />
                 </div>
-                <div className="hero-card-tag bottom-right">
-                  <span>Giao nhanh Hà Nội</span>
+                <div className="specimen-caption-row">
+                  <div>
+                    <div className="specimen-caption-name">{activeSpecimen.shortName || activeSpecimen.name}</div>
+                    <div className="specimen-caption-meta">
+                      {formatPrice(activeSpecimen.price)}/{activeSpecimen.unit || 'Hộp'} · {activeSpecimen.models} mẫu thường + {activeSpecimen.secretModels} Secret
+                    </div>
+                  </div>
+                  <Link href={`/san-pham/${activeSpecimen.slug}`} className="specimen-caption-link">
+                    Xem chi tiết →
+                  </Link>
                 </div>
+              </div>
+
+              <div className="specimen-tabs" role="tablist" aria-label="Chọn bộ sưu tập xem trước">
+                {products.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSpecimenIdx === idx}
+                    className={`specimen-tab ${activeSpecimenIdx === idx ? 'active' : ''}`}
+                    onClick={() => setActiveSpecimenIdx(idx)}
+                  >
+                    <span className="specimen-tab-name">{item.shortName?.replace('Hộp mù ', '') || item.name}</span>
+                    <span className="specimen-tab-price">{formatPrice(item.price)}</span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Trust Bar */}
-      <section className="trust-bar">
+      {/* 2. CÂU CHUYỆN THƯƠNG HIỆU – Pinned Story (Dealt Signature Motion) */}
+      <section className="section section-white" id="cau-chuyen-thuong-hieu">
         <div className="container">
-          <div className="trust-grid">
-            <div className="trust-item">
-              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  <polyline points="9 11 12 14 22 4"/>
-                </svg>
-              </div>
-              <div className="trust-label">100% Nguyên Seal</div>
-              <div className="trust-desc">Hộp mới nguyên seal, không bóc trước</div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="1" y="3" width="15" height="13"/>
-                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-                  <circle cx="5.5" cy="18.5" r="2.5"/>
-                  <circle cx="18.5" cy="18.5" r="2.5"/>
-                </svg>
-              </div>
-              <div className="trust-label">Freeship Hà Nội</div>
-              <div className="trust-desc">Miễn phí ship toàn bộ đơn nội thành</div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                </svg>
-              </div>
-              <div className="trust-label">Giao Nhanh 2 - 4H</div>
-              <div className="trust-desc">Đóng gói cẩn thận, nhận hàng trong ngày</div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                  <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-              </div>
-              <div className="trust-label">Kiểm Tra Khi Nhận</div>
-              <div className="trust-desc">Được xem hàng trước khi thanh toán COD</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2.5. VỀ BÓC LÀ MÊ (ABOUT US) – PHONG CÁCH SONAT: NGẮN GỌN, CHÍNH XÁC, THỰC TẾ */}
-      <section className="section" id="ve-chung-toi" style={{ background: '#FFFFFF', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
-        <div className="container" style={{ maxWidth: '1100px' }}>
-          {/* Header block */}
-          <div style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto var(--space-2xl)' }}>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(24px, 3.5vw, 32px)', lineHeight: 1.25, color: 'var(--text-primary)', marginBottom: '10px' }}>
-              BÓC LÀ MÊ – Tiệm Hộp Mù Blindbox & Art Toy
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '15.5px', lineHeight: 1.6, margin: 0 }}>
-              Chuyên cung cấp mô hình blindbox chính hãng nguyên seal tại Hà Nội. Chúng tôi tập trung vào trải nghiệm mở hộp chân thực, tính minh bạch và mức giá hợp lý cho mọi khách hàng.
-            </p>
-          </div>
-
-          {/* Sứ mệnh & Tầm nhìn - 2 Cột Sonat style */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-lg)', marginBottom: 'var(--space-xl)' }}>
-            {/* Sứ mệnh */}
-            <div style={{ background: '#FAF5FF', border: '1px solid #E9D5FF', borderRadius: 'var(--radius-xl)', padding: 'var(--space-xl)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                <span style={{ fontSize: '20px' }}>🎯</span>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0, color: 'var(--cta-primary)' }}>
-                  Sứ Mệnh
-                </h3>
-              </div>
-              <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '8px' }}>
-                Bán hộp mù đúng giá, đúng chất, để ai cũng có thể chơi.
+          <div className="story-grid">
+            <div className="story-sticky" data-reveal>
+              <h2 className="section-title">
+                Câu chuyện thương hiệu Bóc Là Mê
+              </h2>
+              <p className="section-subtitle">
+                Ra đời tại Hà Nội để giữ trọn niềm vui bất ngờ thuần khiết của hộp mù — nơi mọi khách hàng đều có cơ hội mở trúng mẫu hiếm công bằng như nhau.
               </p>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
-                Hàng nguyên seal, giá từ 9k, không soi không cân không tráo.
-              </p>
-            </div>
 
-            {/* Tầm nhìn */}
-            <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 'var(--radius-xl)', padding: 'var(--space-xl)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                <span style={{ fontSize: '20px' }}>🔭</span>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0, color: 'var(--accent-green)' }}>
-                  Tầm Nhìn
-                </h3>
-              </div>
-              <p style={{ color: 'var(--text-primary)', fontWeight: '700', fontSize: '15px', lineHeight: 1.5, marginBottom: '8px' }}>
-                Địa chỉ mua blindbox uy tín nhất Hà Nội.
-              </p>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
-                Bán đúng giá, đóng gói kỹ, giao nhanh. Mẫu mới cập nhật liên tục.
-              </p>
-            </div>
-          </div>
+              <blockquote className="story-quote">
+                “Nếu không thể đảm bảo một hộp mù nguyên vẹn và ngẫu nhiên tuyệt đối, chúng tôi thà không bán chiếc hộp đó.”
+              </blockquote>
 
-          {/* Giá trị cốt lõi */}
-          <div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: 'var(--text-primary)', margin: '0 0 14px' }}>
-              Shop Cam Kết
-            </h3>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-md)' }}>
-              <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  🔒 Hàng thật
+              <div className="story-metrics">
+                <div>
+                  <div className="story-metric-value">100%</div>
+                  <div className="story-metric-label">Nguyên seal từ xưởng</div>
                 </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Nguyên seal từ xưởng. Không soi, không cân, không tráo.
+                <div>
+                  <div className="story-metric-value">0đ</div>
+                  <div className="story-metric-label">Phí ship nội thành Hà Nội</div>
+                </div>
+                <div>
+                  <div className="story-metric-value">2–4h</div>
+                  <div className="story-metric-label">Giao hỏa tốc trong ngày</div>
+                </div>
+                <div>
+                  <div className="story-metric-value">48h</div>
+                  <div className="story-metric-label">Đổi mới 1-1 nếu lỗi vận chuyển</div>
                 </div>
               </div>
 
-              <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  📦 Đóng gói kỹ
-                </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Bọc 3 lớp chống sốc, đến tay bạn nguyên vẹn.
-                </div>
-              </div>
-
-              <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  🚚 Freeship
-                </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Miễn phí ship mọi đơn Hà Nội. Lỗi ship đổi mới trong 48h.
-                </div>
-              </div>
-
-              <div style={{ background: '#F8F9FC', padding: '18px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)' }}>
-                <div style={{ fontWeight: '800', color: 'var(--cta-primary)', fontSize: '15px', marginBottom: '6px' }}>
-                  💰 Giá tốt
-                </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
-                  Từ 9k/hộp, mua combo rẻ hơn. Không nói quá.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Category Grid */}
-      <section className="section">
-        <div className="container">
-          <div className="section-header">
-            <h2 className="section-title">Chọn Bộ Sưu Tập Bạn Thích</h2>
-            <p className="section-subtitle">
-              Đầy đủ các mẫu hot trend: Meme Brainrot 9k, Capybara 15k, Thần Tài 20k
-            </p>
-          </div>
-
-          <div className="category-grid">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/san-pham?category=${cat.id}`}
-                className={`category-card ${cat.color}`}
-              >
-                <div className="cat-name">{cat.name}</div>
-                <div className="cat-sub" style={{ fontSize: '12px', fontWeight: '700', color: 'var(--cta-primary)', marginTop: '4px' }}>
-                  {cat.badge || 'Khám phá ngay →'}
-                </div>
+              <Link href="/ve-chung-toi" className="story-link">
+                Đọc trọn vẹn câu chuyện &amp; sứ mệnh →
               </Link>
-            ))}
+            </div>
+
+            <div className="story-chapters">
+              <div className="story-chapter" data-reveal style={{ '--delay': '0ms' }}>
+                <h3>Khởi nguồn từ sự minh bạch khi bóc hộp</h3>
+                <p>
+                  Chúng tôi bắt đầu chơi blindbox mini từ những ngày phong trào mới nhen nhóm tại Hà Nội. Thế nhưng sự hồi hộp ấy thường bị phá hỏng bởi tình trạng soi đèn, cân tiểu ly rút sạch mẫu Secret trước khi đến tay người mua. Bóc Là Mê ra đời để chấm dứt điều đó: mọi hộp đều giữ nguyên tem xưởng, bốc ngẫu nhiên hoàn toàn khi đóng đơn.
+                </p>
+              </div>
+
+              <div className="story-chapter" data-reveal style={{ '--delay': '80ms' }}>
+                <h3>Sứ mệnh: Giá thực từ 9k để ai cũng có thể chơi</h3>
+                <p>
+                  Sưu tầm mô hình không cần phải đắt đỏ. Từ 9.000đ cho một hộp Meme Brainrot hay 15.000đ cho Capybara, học sinh, sinh viên và dân văn phòng đều có thể tự thưởng một chút bất ngờ mỗi ngày mà không phải lo lắng về phí vận chuyển.
+                </p>
+              </div>
+
+              <div className="story-chapter" data-reveal style={{ '--delay': '160ms' }}>
+                <h3>Bốn nguyên tắc vận hành của tiệm</h3>
+                <div className="story-promises">
+                  <div className="story-promise-item">
+                    <strong>Không soi, không cân, không tráo</strong>
+                    <span>Mỗi kiện hàng rời kho trong tình trạng nguyên seal tuyệt đối từ nhà sản xuất.</span>
+                  </div>
+                  <div className="story-promise-item">
+                    <strong>Đóng gói 3 lớp chống sốc</strong>
+                    <span>Quấn màng bóng khí kỹ càng trong hộp carton cứng để góc hộp không móp méo.</span>
+                  </div>
+                  <div className="story-promise-item">
+                    <strong>Chỉ giao Hà Nội để freeship 100%</strong>
+                    <span>Tập trung đội ngũ giao nhanh nội thành 2–4h, miễn phí ship không cần điều kiện.</span>
+                  </div>
+                  <div className="story-promise-item">
+                    <strong>Bảo vệ quyền lợi trong 48 giờ</strong>
+                    <span>Được đồng kiểm trước khi trả COD và đổi mới 1-1 ngay nếu có hư hại vận chuyển.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4. Products List */}
-      <section className="section" style={{ background: '#FFFFFF', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
+      {/* 3. DANH MỤC MẪU HỘP MÙ – Specimen Catalogue Grid */}
+      <section className="section" id="danh-muc-san-pham">
         <div className="container">
-          <div className="section-header" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <h2 className="section-title">Các Mẫu Hộp Mù Đang Bán</h2>
-            <p className="section-subtitle">
-              Giá lẻ siêu rẻ, mua theo combo 3 hộp, 6 hộp hoặc set 24 hộp giá càng hời!
-            </p>
+          <div className="section-header-row" data-reveal>
+            <div>
+              <h2 className="section-title">Các Mẫu Hộp Mù Đang Bán</h2>
+              <p className="section-subtitle">
+                Bán lẻ từ 9k/hộp, ưu đãi sâu khi chọn combo 3 hộp, combo 6 hộp hoặc nguyên set 24 hộp.
+              </p>
+            </div>
 
-            {/* Category filter buttons */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: 'var(--space-md)' }}>
+            <div className="filter-pills" role="group" aria-label="Lọc theo bộ sưu tập">
               <button
+                type="button"
                 onClick={() => setSelectedCategory('all')}
-                className={`btn btn-sm ${selectedCategory === 'all' ? 'btn-primary' : 'btn-outline'}`}
+                className={`btn btn-sm ${selectedCategory === 'all' ? 'btn-primary' : 'btn-secondary'}`}
               >
                 Tất cả ({products.length})
               </button>
-              {categories.map(c => (
+              {categories.map((c) => (
                 <button
+                  type="button"
                   key={c.id}
                   onClick={() => setSelectedCategory(c.id)}
-                  className={`btn btn-sm ${selectedCategory === c.id ? 'btn-primary' : 'btn-outline'}`}
+                  className={`btn btn-sm ${selectedCategory === c.id ? 'btn-primary' : 'btn-secondary'}`}
                 >
                   {c.name}
                 </button>
@@ -303,116 +291,100 @@ export default function Home() {
             ))}
           </div>
 
-          <div style={{ textAlign: 'center', marginTop: 'var(--space-2xl)' }}>
+          <div style={{ marginTop: '36px' }} data-reveal>
             <Link href="/san-pham" className="btn btn-outline btn-lg" id="view-all-products-btn">
-              Xem tất cả sản phẩm →
+              Xem toàn bộ cửa hàng →
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 5. 3 Bước Đơn Giản */}
-      <section className="section" style={{ background: '#FFFFFF' }}>
+      {/* 4. QUY TRÌNH ĐẶT HÀNG – Tiles That Grow (Dealt Blueprint) */}
+      <section className="section section-white" id="cach-mua-hang">
         <div className="container">
-          <div className="section-header">
-            <h2 className="section-title">Cách Mua Hàng Siêu Nhanh</h2>
+          <div className="section-header" data-reveal>
+            <h2 className="section-title">Đặt Hàng Trong 30 Giây</h2>
             <p className="section-subtitle">
-              Đặt hàng dễ dàng trong 30 giây, không cần đăng ký tài khoản phức tạp!
+              Không cần tạo tài khoản rườm rà — chọn mẫu, nhận hỏa tốc miễn phí ship tại Hà Nội và tự tay khui seal.
             </p>
           </div>
 
-          <div className="steps-grid">
-            <div className="step-card">
-              <div className="step-number">1</div>
-              <h3 className="step-title">Chọn Hộp Mù</h3>
-              <p className="step-desc">
-                Chọn mẫu bạn thích (Brainrot 9k, Capybara 15k, Thần Tài 20k) và quy cách lẻ hoặc combo.
-              </p>
-            </div>
-            <div className="step-card">
-              <div className="step-number">2</div>
-              <h3 className="step-title">Nhận Hàng Freeship</h3>
-              <p className="step-desc">
-                Điền địa chỉ tại Hà Nội. Shop đóng gói và gửi hỏa tốc miễn phí vận chuyển đến bạn.
-              </p>
-            </div>
-            <div className="step-card">
-              <div className="step-number">3</div>
-              <h3 className="step-title">Tự Tay Mở Hộp</h3>
-              <p className="step-desc">
-                Kiểm tra kiện hàng, thanh toán COD và tự tay bóc seal trải nghiệm sự bất ngờ!
-              </p>
-            </div>
+          <div className="grow-tiles-grid">
+            {PROCESS_TILES.map((tile, idx) => (
+              <div
+                key={tile.key}
+                className={`grow-tile ${tile.sizeClass}`}
+                data-reveal
+                style={{ '--delay': `${idx * 90}ms` }}
+              >
+                <div className="grow-tile-media">
+                  <Image
+                    src={tile.image}
+                    alt={tile.alt}
+                    width={420}
+                    height={420}
+                    loading="lazy"
+                  />
+                </div>
+                <h3 className="grow-tile-title">{tile.title}</h3>
+                <p className="grow-tile-desc">{tile.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 6. Góc Feedback (Hiển thị khi shop đã cập nhật) */}
-      {unboxReviews.length > 0 && (
-        <section className="section">
-          <div className="container">
-            <div className="section-header">
-              <h2 className="section-title">Góc Bóc Hộp Của Khách</h2>
-              <p className="section-subtitle">
-                Hình ảnh thực tế từ các bạn mua hàng tại shop
+      {/* 5. CÂU HỎI THƯỜNG GẶP – Editorial Split + Smooth Accordion */}
+      <section className="section" id="cau-hoi-thuong-gap">
+        <div className="container">
+          <div className="faq-split">
+            <div className="faq-split-aside" data-reveal>
+              <h2 className="section-title">Câu Hỏi Thường Gặp</h2>
+              <p className="section-subtitle" style={{ marginBottom: '20px' }}>
+                Những thông tin quan trọng về nguyên seal, giao hàng nội thành Hà Nội và bảo hành 1 đổi 1.
               </p>
-            </div>
-
-            <div className="unbox-grid">
-              {unboxReviews.map((rev) => (
-                <div key={rev.id} className="unbox-card">
-                  <div className="unbox-image">
-                    <Image
-                      src={rev.image}
-                      alt={`Review từ ${rev.user}`}
-                      width={350}
-                      height={350}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </div>
-                  <div className="unbox-info">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div className="unbox-user">{rev.user}</div>
-                      <span style={{ fontSize: '12px', color: 'var(--accent-green)', fontWeight: '600' }}>✓ Đã mua</span>
-                    </div>
-                    <div className="unbox-stars">{'★'.repeat(rev.stars)}</div>
-                    <p className="unbox-desc">"{rev.text}"</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 7. FAQ */}
-      <section className="section" style={{ background: '#FFFFFF', borderTop: '1px solid var(--border-light)' }}>
-        <div className="container" style={{ maxWidth: '800px' }}>
-          <div className="section-header">
-            <h2 className="section-title">Câu Hỏi Thường Gặp</h2>
-            <p className="section-subtitle">
-              Một số thông tin về ship hàng và quy cách đóng gói của shop
-            </p>
-          </div>
-
-          <div className="faq-list">
-            {faqs.map((faq, idx) => (
-              <div key={idx} className={`accordion ${openFaq === idx ? 'open' : ''}`}>
-                <button
-                  type="button"
-                  className="accordion-header"
-                  onClick={() => toggleFaq(idx)}
-                >
-                  <span>{faq.q}</span>
-                  <span className="accordion-icon">▼</span>
-                </button>
-                <div className="accordion-body">
-                  <div className="accordion-content">
-                    {faq.a}
-                  </div>
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start' }}>
+                <Link href="/faq" className="story-link">
+                  Xem toàn bộ trang FAQ →
+                </Link>
+                <Link href="/lien-he" className="story-link">
+                  Liên hệ hỗ trợ trực tiếp →
+                </Link>
               </div>
-            ))}
+            </div>
+
+            <div className="faq-list">
+              {HOME_FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={idx}
+                    className={`accordion ${isOpen ? 'open' : ''}`}
+                    data-reveal
+                    style={{ '--delay': `${idx * 60}ms` }}
+                  >
+                    <button
+                      type="button"
+                      className="accordion-header"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                    >
+                      <span>{faq.q}</span>
+                      <span className="accordion-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </span>
+                    </button>
+                    <div className="accordion-body">
+                      <div className="accordion-inner">
+                        <div className="accordion-content">{faq.a}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

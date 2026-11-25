@@ -3,14 +3,25 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { products, formatPrice } from '@/data/products';
 import SocialLinks from '@/components/SocialLinks';
 
+const NAV_LINKS = [
+  { href: '/san-pham', label: 'Cửa hàng' },
+  { href: '/ve-chung-toi', label: 'Câu chuyện' },
+  { href: '/goc-boc-tui', label: 'Góc Unbox' },
+  { href: '/chinh-sach', label: 'Cam kết' },
+  { href: '/faq', label: 'FAQ' },
+  { href: '/lien-he', label: 'Liên hệ' },
+  { href: '/tra-cuu-don-hang', label: 'Tra cứu đơn' },
+];
+
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -20,8 +31,8 @@ export default function Header() {
   const { user, logout } = useAuth();
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -56,53 +67,56 @@ export default function Header() {
 
   return (
     <>
-      {/* Announcement Bar */}
       {announcementVisible && (
         <div className="announcement-bar">
-          <span>CHỈ GIAO HÀ NỘI • MIỄN PHÍ VẬN CHUYỂN 100% • CAM KẾT 100% NGUYÊN SEAL</span>
+          <span>Chỉ giao nội thành Hà Nội · Freeship toàn bộ đơn · Cam kết nguyên seal từ xưởng</span>
           <button
+            type="button"
             className="close-btn"
             onClick={() => setAnnouncementVisible(false)}
             aria-label="Đóng thông báo"
           >
-            ×
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
       )}
 
-      {/* Header */}
       <header className={`header ${scrolled ? 'scrolled' : ''}`}>
         <div className="header-inner">
-          {/* Logo */}
           <Link href="/" className="logo brand-logo-link" id="header-logo">
             <Image
               src="/images/logo-icon.png"
               alt="Bóc Là Mê Logo"
-              width={38}
-              height={38}
+              width={34}
+              height={34}
               priority
               className="header-brand-icon"
-              style={{ objectFit: 'contain', borderRadius: '10px' }}
+              style={{ objectFit: 'contain', width: '34px', height: '34px' }}
             />
-            <span className="brand-title">
-              BÓC LÀ MÊ
-            </span>
+            <span className="brand-title">BÓC LÀ MÊ</span>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="nav-desktop">
-            <Link href="/san-pham">Cửa hàng</Link>
-            <Link href="/ve-chung-toi">Về chúng tôi</Link>
-            <Link href="/goc-boc-tui">Góc Unbox</Link>
-            <Link href="/chinh-sach">Cam kết</Link>
-            <Link href="/tra-cuu-don-hang">Tra cứu đơn</Link>
+          <nav className="nav-desktop" aria-label="Điều hướng chính">
+            {NAV_LINKS.map((item) => {
+              const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={isActive ? 'nav-link-active' : ''}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
-          <SocialLinks className="header-social-links" />
-
-          {/* Header Actions */}
           <div className="header-actions">
             <button
+              type="button"
               className="header-btn"
               onClick={() => setSearchOpen(true)}
               aria-label="Tìm kiếm"
@@ -114,7 +128,6 @@ export default function Header() {
               </svg>
             </button>
 
-            {/* Auth Button */}
             {user ? (
               <div className="header-user-status">
                 {user.role === 'admin' ? (
@@ -124,7 +137,6 @@ export default function Header() {
                   </Link>
                 ) : (
                   <Link href="/tra-cuu-don-hang" className="header-customer-pill" title="Tài khoản khách hàng">
-                    <span className="customer-avatar-dot">👤</span>
                     <span className="customer-pill-text">{user.name?.split(' ')[0] || 'Tài khoản'}</span>
                   </Link>
                 )}
@@ -159,6 +171,7 @@ export default function Header() {
             )}
 
             <button
+              type="button"
               className="header-btn header-cart-btn"
               onClick={openCart}
               aria-label="Giỏ hàng"
@@ -175,9 +188,10 @@ export default function Header() {
             </button>
 
             <button
+              type="button"
               className="header-btn menu-toggle"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Menu"
+              aria-label="Mở menu"
               id="header-btn-mobile-menu"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -190,148 +204,151 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile Menu Overlay */}
-      <div
-        className={`mobile-menu-overlay ${mobileMenuOpen ? 'open' : ''}`}
-        onClick={() => setMobileMenuOpen(false)}
-        aria-hidden="true"
-      />
-      <div className={`mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
-        <div className="mobile-menu-topbar">
-          <div className="mobile-menu-brand">
-            <Image
-              src="/images/logo-icon.png"
-              alt="Bóc Là Mê Logo"
-              width={28}
-              height={28}
-              style={{ objectFit: 'contain', borderRadius: '8px' }}
-            />
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: '800', color: 'var(--cta-primary)', fontSize: '18px' }}>
-              BÓC LÀ MÊ
-            </span>
-          </div>
-          <button
-            type="button"
-            className="mobile-menu-close"
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="mobile-menu-overlay open"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Đóng menu"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* User Card in Mobile Menu */}
-        {user ? (
-          <div className="mobile-user-panel">
-            <div className="mobile-user-header">
-              <span className="mobile-user-avatar" style={{ fontSize: '14px', fontWeight: '700' }}>
-                {user.role === 'admin' ? 'AD' : (user.name?.[0] || 'U')}
-              </span>
-              <div>
-                <div className="mobile-user-name">{user.role === 'admin' ? 'Quản Trị Viên' : user.name}</div>
-                <div className="mobile-user-meta">{user.email || user.phone}</div>
+            aria-hidden="true"
+          />
+          <div className="mobile-menu open" role="dialog" aria-modal="true" aria-label="Menu điều hướng">
+            <div className="mobile-menu-topbar">
+              <div className="mobile-menu-brand">
+                <Image
+                  src="/images/logo-icon.png"
+                  alt="Bóc Là Mê Logo"
+                  width={28}
+                  height={28}
+                  style={{ objectFit: 'contain', width: '28px', height: '28px' }}
+                />
+                <span className="mobile-menu-title">BÓC LÀ MÊ</span>
               </div>
-            </div>
-            <div className="mobile-user-links">
-              {user.role === 'admin' ? (
-                <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
-                  Bảng điều khiển Admin
-                </Link>
-              ) : (
-                <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
-                  Đơn hàng của tôi
-                </Link>
-              )}
               <button
                 type="button"
-                onClick={() => { logout(); setMobileMenuOpen(false); }}
-                className="mobile-user-link-btn secondary"
+                className="mobile-menu-close"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Đóng menu"
               >
-                Đăng xuất
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="mobile-user-panel">
-            <Link
-              href="/dang-nhap"
-              onClick={() => setMobileMenuOpen(false)}
-              className="mobile-login-banner-btn"
-            >
-              <span>Đăng nhập / Đăng ký</span>
-              <span className="arrow">→</span>
-            </Link>
-          </div>
-        )}
 
-        <nav>
-          <Link href="/" onClick={() => setMobileMenuOpen(false)}>Trang chủ</Link>
-          <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>Tất cả hộp mù</Link>
-          <Link href="/ve-chung-toi" onClick={() => setMobileMenuOpen(false)}>Về chúng tôi (Câu chuyện & Sứ mệnh)</Link>
-          <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>Góc Bóc Túi</Link>
-          <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>Tra cứu đơn hàng</Link>
-          <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết & Đổi trả</Link>
-        </nav>
-        <div className="mobile-social-block">
-          <strong>Theo dõi Bóc Là Mê</strong>
-          <SocialLinks className="mobile-social-links" />
-        </div>
-      </div>
-
-      {/* Search Overlay */}
-      <div
-        className={`search-overlay ${searchOpen ? 'open' : ''}`}
-        onClick={() => setSearchOpen(false)}
-      >
-        <div className="search-container" onClick={e => e.stopPropagation()}>
-          <form onSubmit={handleSearchSubmit} className="search-input-wrap">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E89A3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <path d="M21 21l-4.35-4.35" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Tìm túi mù (Mèo Mây, Khủng Long, Thỏ Buồn, Kỳ Lân...)"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus={searchOpen}
-            />
-            <button type="button" className="search-close" onClick={() => setSearchOpen(false)}>×</button>
-          </form>
-
-          {/* Quick results preview */}
-          {searchResults.length > 0 && (
-            <div style={{ marginTop: 'var(--space-md)', maxHeight: '280px', overflowY: 'auto' }}>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>Gợi ý nhanh:</div>
-              {searchResults.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/san-pham/${item.slug}`}
-                  onClick={() => setSearchOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '8px 0',
-                    borderBottom: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: '600', fontSize: '14px' }}>{item.name}</div>
-                    <div style={{ color: 'var(--accent-pink)', fontSize: '13px', fontWeight: '700' }}>{formatPrice(item.price)}</div>
+            {user ? (
+              <div className="mobile-user-panel">
+                <div className="mobile-user-header">
+                  <span className="mobile-user-avatar">
+                    {user.role === 'admin' ? 'AD' : (user.name?.[0] || 'U')}
+                  </span>
+                  <div>
+                    <div className="mobile-user-name">{user.role === 'admin' ? 'Quản Trị Viên' : user.name}</div>
+                    <div className="mobile-user-meta">{user.email || user.phone}</div>
                   </div>
+                </div>
+                <div className="mobile-user-links">
+                  {user.role === 'admin' ? (
+                    <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
+                      Bảng điều khiển Admin
+                    </Link>
+                  ) : (
+                    <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)} className="mobile-user-link-btn primary">
+                      Đơn hàng của tôi
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { logout(); setMobileMenuOpen(false); }}
+                    className="mobile-user-link-btn secondary"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mobile-user-panel">
+                <Link
+                  href="/dang-nhap"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mobile-login-banner-btn"
+                >
+                  <span>Đăng nhập / Đăng ký</span>
+                  <span className="arrow">→</span>
                 </Link>
-              ))}
+              </div>
+            )}
+
+            <nav aria-label="Menu di động">
+              <Link href="/" onClick={() => setMobileMenuOpen(false)}>Trang chủ</Link>
+              <Link href="/san-pham" onClick={() => setMobileMenuOpen(false)}>Cửa hàng hộp mù</Link>
+              <Link href="/ve-chung-toi" onClick={() => setMobileMenuOpen(false)}>Câu chuyện thương hiệu</Link>
+              <Link href="/goc-boc-tui" onClick={() => setMobileMenuOpen(false)}>Góc Unbox</Link>
+              <Link href="/chinh-sach" onClick={() => setMobileMenuOpen(false)}>Cam kết & Bảo hành</Link>
+              <Link href="/faq" onClick={() => setMobileMenuOpen(false)}>FAQ - Câu hỏi thường gặp</Link>
+              <Link href="/lien-he" onClick={() => setMobileMenuOpen(false)}>Liên hệ với tiệm</Link>
+              <Link href="/tra-cuu-don-hang" onClick={() => setMobileMenuOpen(false)}>Tra cứu đơn hàng</Link>
+            </nav>
+
+            <div className="mobile-social-block">
+              <strong>Theo dõi Bóc Là Mê</strong>
+              <SocialLinks className="mobile-social-links" />
             </div>
-          )}
+          </div>
+        </>
+      )}
+
+      {searchOpen && (
+        <div
+          className="search-overlay open"
+          onClick={() => setSearchOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tìm kiếm sản phẩm"
+        >
+          <div className="search-container" onClick={e => e.stopPropagation()}>
+            <form onSubmit={handleSearchSubmit} className="search-input-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Tìm kiếm: Capybara, Meme Brainrot, Thần Tài..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                autoFocus
+              />
+              <button type="button" className="search-close" onClick={() => setSearchOpen(false)} aria-label="Đóng tìm kiếm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </form>
+
+            {searchResults.length > 0 && (
+              <div className="search-results-list">
+                <div className="search-results-label">Gợi ý nhanh:</div>
+                {searchResults.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/san-pham/${item.slug}`}
+                    onClick={() => setSearchOpen(false)}
+                    className="search-result-item"
+                  >
+                    <img src={item.image} alt={item.name} />
+                    <div style={{ flex: 1 }}>
+                      <div className="search-result-name">{item.name}</div>
+                      <div className="search-result-price">{formatPrice(item.price)}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
