@@ -15,8 +15,8 @@ function denied() {
 
 export async function GET() {
   if (!(await verifyAdminSession())) return denied();
-  const { getAllProducts, getLocalOrders } = await import('@/lib/storage');
-  const allProds = getAllProducts();
+  const { getAllProductsAsync, getLocalOrders } = await import('@/lib/storage');
+  const allProds = await getAllProductsAsync();
   const adminProducts = getAdminProducts(allProds);
 
   if (!process.env.DATABASE_URL) {
@@ -113,8 +113,57 @@ export async function PATCH(request) {
 
   const { updateLocalOrderStatus, updateLocalOrderItems } = await import('@/lib/storage');
 
-  // Case 1: Update items / quantities
+  // Case 1: Update items / quantities (supports both Neon PostgreSQL and local storage)
   if (body.action === 'update_items' && Array.isArray(body.items)) {
+    if (process.env.DATABASE_URL) {
+      try {
+        const sql = getDatabase();
+        const rows = await sql`SELECT * FROM blm_orders WHERE order_id = ${orderId} LIMIT 1`;
+        if (rows.length > 0) {
+          const existing = mapDatabaseOrder(rows[0]);
+          const oldItems = existing.items || [];
+          const newItems = body.items;
+
+          const oldQtys = {};
+          for (const it of oldItems) {
+            const pId = Number(it.productId || (typeof it.id === 'string' && it.id.includes('-') ? it.id.split('-')[0] : it.id));
+            const units = Number(it.unitsDeducted || (it.unitsPerPack ? it.unitsPerPack * it.quantity : it.quantity) || 1);
+            oldQtys[pId] = (oldQtys[pId] || 0) + units;
+          }
+          const newQtys = {};
+          for (const it of newItems) {
+            const pId = Number(it.productId || (typeof it.id === 'string' && it.id.includes('-') ? it.id.split('-')[0] : it.id));
+            const units = Number(it.unitsDeducted || (it.unitsPerPack ? it.unitsPerPack * it.quantity : it.quantity) || 1);
+            newQtys[pId] = (newQtys[pId] || 0) + units;
+          }
+
+          for (const idKey of new Set([...Object.keys(oldQtys), ...Object.keys(newQtys)])) {
+            const diff = (newQtys[idKey] || 0) - (oldQtys[idKey] || 0);
+            const pId = Number(idKey);
+            if (diff !== 0) {
+              await sql`
+                UPDATE blm_inventory
+                SET stock = GREATEST(0, stock - ${diff}), updated_at = NOW()
+                WHERE product_id = ${pId}
+              `;
+            }
+          }
+
+          const subtotal = newItems.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0);
+          const nextTotal = Math.max(0, subtotal - (Number(existing.discount) || 0));
+          const [updatedRow] = await sql`
+            UPDATE blm_orders
+            SET items = ${JSON.stringify(newItems)}::jsonb, total = ${nextTotal}
+            WHERE order_id = ${orderId}
+            RETURNING *
+          `;
+          return NextResponse.json({ success: true, order: mapDatabaseOrder(updatedRow) });
+        }
+      } catch (err) {
+        console.warn('Neon update_items failed, fallback local:', err.message);
+      }
+    }
+
     try {
       const updatedOrder = updateLocalOrderItems(orderId, body.items);
       return NextResponse.json({ success: true, order: updatedOrder });

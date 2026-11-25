@@ -7,9 +7,11 @@ import { useSearchParams } from 'next/navigation';
 import { formatAdminPrice } from '@/data/products';
 import { calculateOrderFinancials } from '@/data/orders';
 import AdminCmsPanel from '@/components/AdminCmsPanel';
+import { useInventory } from '@/context/InventoryContext';
 
 function AdminDashboardContent({ products }) {
   const searchParams = useSearchParams();
+  const { refreshInventory } = useInventory();
   const initialSearch = searchParams.get('search') || '';
   const initialTab = searchParams.get('tab') || 'orders';
 
@@ -202,7 +204,17 @@ function AdminDashboardContent({ products }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Không thể cập nhật kho.');
+      if (result.inventory) {
+        setInventory((prev) => {
+          const exists = prev.some((row) => row.productId === product.id);
+          if (exists) {
+            return prev.map((row) => (row.productId === product.id ? { ...row, ...result.inventory } : row));
+          }
+          return [...prev, result.inventory];
+        });
+      }
       await loadInventory();
+      refreshInventory();
       setStockInputs((current) => ({ ...current, [product.id]: '' }));
       setInventoryMessage(mode === 'set_total'
         ? `Đã cập nhật tổng lượng đã nhập ${product.shortName || product.name}: ${quantity} ${product.unit || 'hộp'}.`
@@ -1299,9 +1311,9 @@ function AdminDashboardContent({ products }) {
                 {inventoryLoading ? 'Đang tải…' : '↻ Làm mới'}
               </button>
             </div>
-            {inventoryMessage && <p role="status" style={{ padding: '12px 14px', marginBottom: '16px', borderRadius: '10px', background: inventoryMessage.startsWith('Đã nhập') ? '#E8F8F2' : '#FFF5E8', color: inventoryMessage.startsWith('Đã nhập') ? '#087443' : '#8A4B08' }}>{inventoryMessage}</p>}
+            {inventoryMessage && <p role="status" style={{ padding: '12px 14px', marginBottom: '16px', borderRadius: '10px', background: inventoryMessage.startsWith('Đã ') ? '#E8F8F2' : '#FFF5E8', color: inventoryMessage.startsWith('Đã ') ? '#087443' : '#8A4B08', fontWeight: '600' }}>{inventoryMessage}</p>}
             <div className="admin-inventory-grid">
-              {products.map((product) => {
+              {allProductsList.map((product) => {
                 const stock = inventory.find((row) => row.productId === product.id)?.stock ?? product.stock;
                 const totalStock = inventory.find((row) => row.productId === product.id)?.totalStock ?? product.totalStock;
                 return (

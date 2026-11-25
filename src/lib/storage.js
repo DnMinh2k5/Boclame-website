@@ -2,16 +2,20 @@ import 'server-only';
 import fs from 'fs';
 import path from 'path';
 import { products as baseProducts } from '@/data/products';
+import { getDatabase } from '@/lib/database';
 
 const DB_FILE_PATH = path.join(process.cwd(), 'src', 'data', 'local-db.json');
+let memoryDb = null;
 
 // Initialize local DB with default inventory if not exists
 function readDb() {
+  if (memoryDb) return memoryDb;
   try {
     if (!fs.existsSync(DB_FILE_PATH)) {
       const initial = {
         customProducts: [],
         orders: [],
+        productCostOverrides: {},
         inventory: Object.fromEntries(
           baseProducts.map((p) => [
             p.id,
@@ -24,7 +28,10 @@ function readDb() {
           ])
         ),
       };
-      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(initial, null, 2), 'utf-8');
+      memoryDb = initial;
+      try {
+        fs.writeFileSync(DB_FILE_PATH, JSON.stringify(initial, null, 2), 'utf-8');
+      } catch {}
       return initial;
     }
     const content = fs.readFileSync(DB_FILE_PATH, 'utf-8');
@@ -33,6 +40,7 @@ function readDb() {
     parsed.inventory = parsed.inventory || {};
     parsed.orders = parsed.orders || [];
     parsed.customProducts = parsed.customProducts || [];
+    parsed.productCostOverrides = parsed.productCostOverrides || {};
     let updated = false;
     for (const p of baseProducts) {
       if (!parsed.inventory[p.id]) {
@@ -45,21 +53,26 @@ function readDb() {
         updated = true;
       }
     }
+    memoryDb = parsed;
     if (updated) {
-      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(parsed, null, 2), 'utf-8');
+      try {
+        fs.writeFileSync(DB_FILE_PATH, JSON.stringify(parsed, null, 2), 'utf-8');
+      } catch {}
     }
     return parsed;
   } catch (err) {
     console.error('Error reading local-db.json:', err);
-    return { customProducts: [], orders: [], inventory: {} };
+    memoryDb = { customProducts: [], orders: [], productCostOverrides: {}, inventory: {} };
+    return memoryDb;
   }
 }
 
 function writeDb(data) {
+  memoryDb = data;
   try {
     fs.writeFileSync(DB_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
   } catch (err) {
-    console.error('Error writing local-db.json:', err);
+    console.error('Error writing local-db.json (kept in memory):', err.message);
   }
 }
 
@@ -360,4 +373,116 @@ export function updateLocalOrderItems(orderId, updatedItems) {
 
   writeDb(db);
   return order;
+}
+
+
+// ===== ASYNC PERSISTENCE FOR PRODUCTS & COST OVERRIDES (NEON + LOCAL) =====
+
+let metaTableReady = false;
+async function ensureMetaTable(sql) {
+  if (metaTableReady) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS blm_cms_store (
+      key TEXT PRIMARY KEY,
+      value JSONB NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `;
+  metaTableReady = true;
+}
+
+async function readMetaJson(key, fallback) {
+  if (!process.env.DATABASE_URL) return fallback;
+  try {
+    const sql = getDatabase();
+    await ensureMetaTable(sql);
+    const rows = await sql`SELECT value FROM blm_cms_store WHERE key = ${key} LIMIT 1`;
+    return rows.length > 0 ? rows[0].value : fallback;
+  } catch (err) {
+    console.warn(`Meta read fallback (${key}):`, err?.message || err);
+    return fallback;
+  }
+}
+
+async function writeMetaJson(key, value) {
+  if (!process.env.DATABASE_URL) return;
+  try {
+    const sql = getDatabase();
+    await ensureMetaTable(sql);
+    await sql`
+      INSERT INTO blm_cms_store (key, value, updated_at)
+      VALUES (${key}, ${JSON.stringify(value)}::jsonb, NOW())
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+    `;
+  } catch (err) {
+    console.warn(`Meta write fallback (${key}):`, err?.message || err);
+  }
+}
+
+export async function getAllProductsAsync() {
+  if (!process.env.DATABASE_URL) {
+    return getAllProducts();
+  }
+  const [custom, overrides] = await Promise.all([
+    readMetaJson('custom_products', []),
+    readMetaJson('product_cost_overrides', {}),
+  ]);
+  const all = [...baseProducts, ...(Array.isArray(custom) ? custom : [])];
+  const ovMap = overrides && typeof overrides === 'object' ? overrides : {};
+  return all.map((p) => {
+    const ov = ovMap[p.code] || ovMap[String(p.id)] || {};
+    return {
+      ...p,
+      ...ov,
+      price: ov.price !== undefined ? Number(ov.price) : p.price,
+    };
+  });
+}
+
+export async function updateProductPricingAsync(codeOrId, updates) {
+  const savedLocal = updateProductPricing(codeOrId, updates);
+  if (process.env.DATABASE_URL) {
+    const overrides = await readMetaJson('product_cost_overrides', {});
+    const key = String(codeOrId);
+    const nextOverrides = {
+      ...(overrides && typeof overrides === 'object' ? overrides : {}),
+      [key]: {
+        ...(overrides?.[key] || {}),
+        ...savedLocal,
+      },
+    };
+    await writeMetaJson('product_cost_overrides', nextOverrides);
+  }
+  return savedLocal;
+}
+
+export async function saveCustomProductAsync(productData) {
+  const saved = saveCustomProduct(productData);
+  if (process.env.DATABASE_URL) {
+    const custom = await readMetaJson('custom_products', []);
+    const list = Array.isArray(custom) ? [...custom] : [];
+    const idx = list.findIndex((p) => p.id === saved.id || p.code === saved.code);
+    if (idx >= 0) list[idx] = { ...list[idx], ...saved };
+    else list.push(saved);
+    await writeMetaJson('custom_products', list);
+    try {
+      const sql = getDatabase();
+      await sql`
+        INSERT INTO blm_inventory (product_id, stock, total_stock)
+        VALUES (${saved.id}, ${saved.stock}, ${saved.totalStock})
+        ON CONFLICT (product_id) DO UPDATE SET stock = EXCLUDED.stock, total_stock = EXCLUDED.total_stock, updated_at = NOW()
+      `;
+    } catch {}
+  }
+  return saved;
+}
+
+export async function deleteCustomProductAsync(id) {
+  const res = deleteCustomProduct(id);
+  if (process.env.DATABASE_URL) {
+    const custom = await readMetaJson('custom_products', []);
+    const list = (Array.isArray(custom) ? custom : []).filter((p) => Number(p.id) !== Number(id));
+    await writeMetaJson('custom_products', list);
+  }
+  return res;
 }

@@ -102,7 +102,7 @@ BEGIN
     RETURNING * INTO v_row;
   IF NOT FOUND THEN RETURN jsonb_build_object('error', 'Không tìm thấy sản phẩm trong kho.'); END IF;
 
-  v_type := CASE WHEN p_mode = 'set_total' THEN 'adjustment_total' WHEN p_mode = 'set' THEN 'adjustment' ELSE 'inbound' END;
+  v_type := CASE WHEN p_mode IN ('set_total', 'set') THEN 'adjustment' ELSE 'inbound' END;
   INSERT INTO blm_inventory_movements (product_id, movement_type, quantity)
     VALUES (p_product_id, v_type, p_quantity);
   RETURN jsonb_build_object('productId', v_row.product_id, 'stock', v_row.stock, 'totalStock', v_row.total_stock);

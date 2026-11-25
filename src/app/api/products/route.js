@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
-import { getAllProducts, saveCustomProduct, deleteCustomProduct, updateProductPricing } from '@/lib/storage';
+import {
+  getAllProductsAsync,
+  saveCustomProductAsync,
+  deleteCustomProductAsync,
+  updateProductPricingAsync,
+} from '@/lib/storage';
 import { verifyAdminSession } from '@/lib/admin-auth';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    const products = getAllProducts();
+    const products = await getAllProductsAsync();
     return NextResponse.json(products, {
       headers: { 'Cache-Control': 'no-store' },
     });
@@ -39,7 +44,7 @@ export async function POST(request) {
   }
 
   try {
-    const saved = saveCustomProduct(body);
+    const saved = await saveCustomProductAsync(body);
     return NextResponse.json({ success: true, product: saved }, { status: 201 });
   } catch (error) {
     console.error('Error saving product:', error);
@@ -65,7 +70,7 @@ export async function PATCH(request) {
   }
 
   try {
-    const updated = updateProductPricing(codeOrId, body);
+    const updated = await updateProductPricingAsync(codeOrId, body);
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error('Error updating product pricing:', error);
@@ -85,10 +90,9 @@ export async function DELETE(request) {
   }
 
   try {
-    deleteCustomProduct(id);
+    await deleteCustomProductAsync(id);
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 }
-
