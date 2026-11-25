@@ -44,19 +44,16 @@ export default function ProductDetailPage({ params }) {
 
   useEffect(() => {
     recordView(product.id);
-    try {
-      const saved = localStorage.getItem(`blm_product_reviews_${product.id}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setReviewsList(parsed);
+    fetch(`/api/feedback?type=product&productId=${encodeURIComponent(product.id)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setReviewsList(data);
         }
-      } else {
+      })
+      .catch(() => {
         setReviewsList(product.initialReviews || []);
-      }
-    } catch {
-      setReviewsList(product.initialReviews || []);
-    }
+      });
   }, [product.id, product.initialReviews, recordView]);
 
   useEffect(() => {
@@ -86,25 +83,43 @@ export default function ProductDetailPage({ params }) {
     setRestockContact('');
   };
 
-  const handleReviewSubmit = (e) => {
+  const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!reviewForm.author.trim() || !reviewForm.comment.trim()) return;
-    const newItem = {
-      id: `rev-${Date.now()}`,
-      author: reviewForm.author.trim(),
-      stars: Number(reviewForm.stars) || 5,
-      date: new Date().toLocaleDateString('vi-VN'),
-      verified: Boolean(user),
-      comment: reviewForm.comment.trim(),
-    };
-    const updated = [newItem, ...reviewsList];
-    setReviewsList(updated);
     try {
-      localStorage.setItem(`blm_product_reviews_${product.id}`, JSON.stringify(updated));
-    } catch {}
-    setReviewForm({ author: user?.name || '', stars: 5, comment: '' });
-    setReviewSubmitted(true);
-    setTimeout(() => setReviewSubmitted(false), 3000);
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'product',
+          productId: product.id,
+          author: reviewForm.author.trim(),
+          stars: Number(reviewForm.stars) || 5,
+          comment: reviewForm.comment.trim(),
+          verified: Boolean(user),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể gửi đánh giá.');
+      setReviewsList((prev) => [data.item, ...prev]);
+      setReviewForm({ author: user?.name || '', stars: 5, comment: '' });
+      setReviewSubmitted(true);
+      setTimeout(() => setReviewSubmitted(false), 3000);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleAdminDeleteReview = async (reviewId) => {
+    if (!confirm('Xóa đánh giá này?')) return;
+    try {
+      const res = await fetch(`/api/feedback?type=product&id=${encodeURIComponent(reviewId)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể xóa đánh giá.');
+      setReviewsList((prev) => prev.filter((r) => String(r.id) !== String(reviewId)));
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   // Calculate price based on pack option
@@ -629,7 +644,18 @@ export default function ProductDetailPage({ params }) {
                               <span style={{ fontSize: '12px', color: 'var(--mint)', fontWeight: 700 }}>✓ Đã mua tại tiệm</span>
                             )}
                           </div>
-                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{rev.date}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{rev.date}</span>
+                            {user?.role === 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => handleAdminDeleteReview(rev.id)}
+                                style={{ fontSize: '11.5px', fontWeight: 700, color: '#DC2626', background: '#FEF2F2', padding: '2px 8px', borderRadius: '6px' }}
+                              >
+                                Xóa
+                              </button>
+                            )}
+                          </div>
                         </div>
                         <div style={{ color: '#D97706', fontSize: '14px', marginBottom: '6px' }}>
                           {'★'.repeat(rev.stars || 5)}{'☆'.repeat(5 - (rev.stars || 5))}

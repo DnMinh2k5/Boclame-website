@@ -1,18 +1,31 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { blogPosts, getBlogPost } from '@/data/blog';
+import { blogPosts as initialBlogPosts, getBlogPost } from '@/data/blog';
 import { products } from '@/data/products';
+import { useAuth } from '@/context/AuthContext';
 import ProductCard from '@/components/ProductCard';
 
 export default function BlogDetailPage({ params }) {
   const { slug } = use(params);
-  const post = getBlogPost(slug) || blogPosts[0];
-  const relatedProduct = products.find((p) => p.slug === post.relatedSlug) || products[0];
-  const otherPosts = blogPosts.filter((p) => p.slug !== post.slug);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [posts, setPosts] = useState(initialBlogPosts);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/blog', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) setPosts(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const post = posts.find((p) => p.slug === slug) || getBlogPost(slug) || posts[0];
+  const relatedProduct = products.find((p) => p.slug === post.relatedSlug) || products[0];
+  const otherPosts = posts.filter((p) => p.slug !== post.slug);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {
@@ -34,30 +47,34 @@ export default function BlogDetailPage({ params }) {
 
       <div className="blog-detail-layout">
         <article className="blog-article">
-          <div className="blog-card-meta" style={{ marginBottom: '12px' }}>
-            <span className="blog-cat-pill">{post.category}</span>
-            <span>{post.date}</span>
-            <span>· {post.readTime}</span>
+          <div className="blog-card-meta" style={{ marginBottom: '12px', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span className="blog-cat-pill">{post.category}</span>
+              <span>{post.date}</span>
+              <span>· {post.readTime}</span>
+            </div>
+            {isAdmin && (
+              <Link href="/admin?tab=cms" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--accent)' }}>
+                Quản lý bài trong Admin →
+              </Link>
+            )}
           </div>
 
           <h1 className="blog-article-title">{post.title}</h1>
           <p className="blog-article-lead">{post.excerpt}</p>
 
           <div className="blog-article-cover">
-            <Image
-              src={post.coverImage}
+            <img
+              src={post.coverImage || '/images/products/capy-1.jpg'}
               alt={post.title}
-              width={780}
-              height={460}
-              priority
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>
 
           <div className="blog-article-sections">
-            {post.sections.map((sec, i) => (
+            {(post.sections || []).map((sec, i) => (
               <section key={i} className="blog-article-section">
-                <h2>{sec.heading}</h2>
+                {sec.heading && <h2>{sec.heading}</h2>}
                 <p>{sec.body}</p>
               </section>
             ))}

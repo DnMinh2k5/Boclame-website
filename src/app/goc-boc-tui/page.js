@@ -3,11 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { products as defaultProducts, unboxReviews as initialReviews } from '@/data/products';
+import { useAuth } from '@/context/AuthContext';
 
 export default function UnboxCornerPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [filterTag, setFilterTag] = useState('all');
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [allProducts, setAllProducts] = useState(defaultProducts);
 
   // Form states
@@ -41,20 +45,29 @@ export default function UnboxCornerPage() {
       .catch(() => {});
   }, []);
 
-  // Load reviews from localStorage on client
+  // Load live reviews from server API
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('blm_unbox_reviews');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setReviewsList(parsed);
+    fetch('/api/feedback?type=unbox', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setReviewsList(data);
         }
-      }
-    } catch {
-      // Ignore localStorage error
-    }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleAdminDeleteFeedback = async (id) => {
+    if (!confirm('Xóa bài feedback này khỏi Góc Unbox?')) return;
+    try {
+      const res = await fetch(`/api/feedback?type=unbox&id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể xóa feedback.');
+      setReviewsList((prev) => prev.filter((r) => String(r.id) !== String(id)));
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
   const handleImageFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -101,7 +114,7 @@ export default function UnboxCornerPage() {
     ? reviewsList
     : reviewsList.filter(r => r.collection === filterTag || r.figureName === filterTag || r.tag === filterTag);
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!submitForm.name.trim()) {
       alert('Vui lòng nhập họ tên hoặc biệt danh của bạn.');
@@ -121,42 +134,46 @@ export default function UnboxCornerPage() {
       return;
     }
 
-    const newRev = {
-      id: Date.now(),
-      user: submitForm.name.trim(),
-      collection: submitForm.collection,
-      figureName: submitForm.figureName.trim(),
-      stars: parseInt(submitForm.stars) || 5,
-      text: submitForm.review.trim(),
-      image: finalImg,
-      tag: submitForm.figureName.trim(),
-      verified: true,
-      createdAt: new Date().toISOString(),
-    };
-
-    const updated = [newRev, ...reviewsList];
-    setReviewsList(updated);
+    setSubmitting(true);
     try {
-      localStorage.setItem('blm_unbox_reviews', JSON.stringify(updated));
-    } catch {
-      // Ignore localStorage error
-    }
-
-    setSubmittedMessage(true);
-    setTimeout(() => {
-      setSubmittedMessage(false);
-      setShowSubmitModal(false);
-      setSubmitForm({
-        name: '',
-        collection: allProducts[0]?.collection || allProducts[0]?.name || 'Bộ sưu tập Capybara Chill',
-        figureName: '',
-        stars: 5,
-        image: '',
-        review: '',
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'unbox',
+          user: submitForm.name.trim(),
+          collection: submitForm.collection,
+          figureName: submitForm.figureName.trim(),
+          stars: parseInt(submitForm.stars) || 5,
+          text: submitForm.review.trim(),
+          image: finalImg,
+          verified: true,
+        }),
       });
-      setImagePreview('');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }, 2200);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể gửi feedback lúc này.');
+
+      setReviewsList((prev) => [data.item, ...prev]);
+      setSubmittedMessage(true);
+      setTimeout(() => {
+        setSubmittedMessage(false);
+        setShowSubmitModal(false);
+        setSubmitForm({
+          name: '',
+          collection: allProducts[0]?.collection || allProducts[0]?.name || 'Bộ sưu tập Capybara Chill',
+          figureName: '',
+          stars: 5,
+          image: '',
+          review: '',
+        });
+        setImagePreview('');
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }, 1800);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -173,19 +190,26 @@ export default function UnboxCornerPage() {
           Chia sẻ niềm vui tự tay xé túi mù và khoe những nhân vật xinh xắn bạn bóc được!
         </p>
 
-        <button
-          type="button"
-          className="btn btn-primary btn-md"
-          onClick={() => setShowSubmitModal(true)}
-          id="btn-open-submit-unbox"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-            <circle cx="12" cy="13" r="4" />
-          </svg>
-          <span>Gửi ảnh bóc túi của bạn</span>
-        </button>
+        <div style={{ display: 'inline-flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-primary btn-md"
+            onClick={() => setShowSubmitModal(true)}
+            id="btn-open-submit-unbox"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>Gửi ảnh bóc túi của bạn</span>
+          </button>
+          {isAdmin && (
+            <Link href="/admin?tab=cms" className="btn btn-outline btn-md">
+              Quản lý Feedback (Admin)
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Filter Tabs */}
@@ -270,6 +294,17 @@ export default function UnboxCornerPage() {
                   {'★'.repeat(rev.stars || 5)}
                 </div>
                 <p className="unbox-desc" style={{ fontStyle: 'italic', color: 'var(--text-secondary)' }}>"{rev.text}"</p>
+                {isAdmin && (
+                  <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleAdminDeleteFeedback(rev.id)}
+                      style={{ fontSize: '12px', fontWeight: 700, color: '#DC2626', background: '#FEF2F2', padding: '4px 10px', borderRadius: '6px' }}
+                    >
+                      Xóa feedback
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -502,9 +537,9 @@ export default function UnboxCornerPage() {
                       type="submit"
                       className="btn btn-primary"
                       style={{ flex: 1, justifyContent: 'center' }}
-                      disabled={uploadingImage}
+                      disabled={uploadingImage || submitting}
                     >
-                      {uploadingImage ? 'Đang tải ảnh lên…' : 'Đăng ảnh & Nhận mã 20k'}
+                      {uploadingImage ? 'Đang tải ảnh lên…' : submitting ? 'Đang lưu…' : 'Đăng ảnh & Nhận mã 20k'}
                     </button>
                     <button
                       type="button"

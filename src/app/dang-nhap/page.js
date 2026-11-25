@@ -102,7 +102,7 @@ function LoginContent() {
           <h1>{mode === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản mới'}</h1>
           <p className="login-subtitle">
             {mode === 'login' 
-              ? 'Dành cho khách hàng & ban quản trị Bóc Là Mê'
+              ? 'Đăng nhập để theo dõi đơn hàng và danh sách yêu thích'
               : 'Đăng ký nhanh chóng để theo dõi đơn và tích lũy ưu đãi'}
           </p>
         </div>
@@ -235,18 +235,6 @@ function LoginContent() {
             )}
           </button>
         </form>
-
-        {/* Footnote tips */}
-        <div className="login-footer-tips">
-          <div className="tip-item">
-            <span className="tip-dot">✓</span>
-            <span>Khách hàng có thể tra cứu đơn hàng nhanh mà không bắt buộc tạo tài khoản.</span>
-          </div>
-          <div className="tip-item">
-            <span className="tip-dot">✓</span>
-            <span>Quản trị viên đăng nhập bằng tài khoản admin để vào thẳng Dashboard.</span>
-          </div>
-        </div>
 
         <div className="login-back-home">
           <Link href="/">← Quay lại trang chủ Bóc Là Mê</Link>

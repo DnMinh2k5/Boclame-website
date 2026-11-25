@@ -6,15 +6,17 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { formatAdminPrice } from '@/data/products';
 import { calculateOrderFinancials } from '@/data/orders';
+import AdminCmsPanel from '@/components/AdminCmsPanel';
 
 function AdminDashboardContent({ products }) {
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
+  const initialTab = searchParams.get('tab') || 'orders';
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersMessage, setOrdersMessage] = useState('');
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders', 'master-costing', 'product-performance'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'orders', 'master-costing', 'product-performance'
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -887,6 +889,18 @@ function AdminDashboardContent({ products }) {
             Quản Lý Mẫu Sản Phẩm ({allProductsList.length})
           </button>
           <button
+            onClick={() => setActiveTab('cms')}
+            style={{
+              padding: '12px 20px', fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: '700',
+              border: 'none', background: 'transparent', cursor: 'pointer',
+              borderBottom: activeTab === 'cms' ? '3px solid var(--cta-primary)' : '3px solid transparent',
+              color: activeTab === 'cms' ? 'var(--cta-primary)' : 'var(--text-secondary)',
+              display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap'
+            }}
+          >
+            📝 Bài Viết &amp; Feedback
+          </button>
+          <button
             onClick={() => setActiveTab('analytics')}
             style={{
               padding: '12px 20px', fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: '700',
@@ -899,6 +913,11 @@ function AdminDashboardContent({ products }) {
             📊 Thống Kê & Phân Tích (Analytics)
           </button>
         </div>
+
+        {/* TAB: QUẢN LÝ BÀI VIẾT BLOG & KIỂM SOÁT FEEDBACK */}
+        {activeTab === 'cms' && (
+          <AdminCmsPanel products={allProductsList} />
+        )}
 
         {/* TAB 1: MASTER COSTING MATRIX (Bảng định mức chi phí, giá vốn & lợi nhuận) */}
         {activeTab === 'master-costing' && (
