@@ -2547,7 +2547,6 @@ function AdminDashboardContent({ products }) {
                       <option value="capybara">Capybara</option>
                       <option value="brainrot">Meme Brainrot</option>
                       <option value="thantai">Thần Tài May Mắn</option>
-                      <option value="zootopia">Zootopia</option>
                       <option value="other">Bộ sưu tập khác</option>
                     </select>
                   </div>

@@ -30,7 +30,6 @@ export default function Footer() {
               <Link href="/san-pham">Tất cả sản phẩm</Link>
               <Link href="/san-pham?category=brainrot">Meme Brainrot (9k)</Link>
               <Link href="/san-pham?category=capybara">Hộp mù Capybara (15k)</Link>
-              <Link href="/san-pham?category=zootopia">Zootopia Vui Nhộn (15k)</Link>
               <Link href="/san-pham?category=thantai">Thần Tài May Mắn (20k)</Link>
             </div>
           </div>

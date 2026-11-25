@@ -10,14 +10,6 @@ export const defaultCosts = {
     suggestedPrice: 11000,
     price: 15000,
   },
-  // Zootopia
-  SP02: {
-    setCost: 150000,
-    costPrice: 6250,
-    extraCost: 300,
-    suggestedPrice: 11000,
-    price: 15000,
-  },
   // Brainrot: Nhập 1 set 108k -> 4.500đ/hộp, CP 300đ -> Giá vốn 4.800đ, Đề xuất 8k, Giá bán 9k, Lãi 4.200đ (47%)
   SP03: {
     setCost: 108000,

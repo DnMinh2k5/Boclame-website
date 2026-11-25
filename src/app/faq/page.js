@@ -14,7 +14,7 @@ const FAQ_CATEGORIES = [
       },
       {
         q: 'Hiện tại tiệm có những bộ sưu tập nào và mức giá ra sao?',
-        a: 'Tiệm phân phối 4 bộ sưu tập chính: Meme Brainrot 9.000đ/hộp, Capybara Chill 15.000đ/hộp, Zootopia Vui Nhộn 15.000đ/hộp và Thần Tài May Mắn 20.000đ/hộp. Mua theo combo 3 hộp, 6 hộp hoặc nguyên set 24 hộp luôn tiết kiệm hơn.'
+        a: 'Tiệm phân phối 3 bộ sưu tập chính: Meme Brainrot 9.000đ/hộp, Capybara Chill 15.000đ/hộp và Thần Tài May Mắn 20.000đ/hộp. Mua theo combo 3 hộp, 6 hộp hoặc nguyên set 24 hộp luôn tiết kiệm hơn.'
       },
       {
         q: 'Tỉ lệ mở trúng mẫu hiếm (Secret) là bao nhiêu?',

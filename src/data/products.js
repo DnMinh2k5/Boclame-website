@@ -40,38 +40,6 @@ export const products = [
     reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
   },
   {
-    id: 2,
-    code: "SP02",
-    slug: "blindbox-hop-mu-bi-an-zootopia",
-    name: "Blindbox hộp mù bí ẩn Zootopia",
-    shortName: "Hộp mù Zootopia",
-    unit: "Hộp",
-    price: 15000,
-    originalPrice: 25000,
-    packPricing: {
-      single: { price: 15000, units: 1, label: "1 Hộp lẻ", sub: "Mở thử 1 bé" },
-      combo3: { price: 38000, units: 3, label: "Combo 3 hộp", sub: "Tiết kiệm 7k" },
-      combo6: { price: 72000, units: 6, label: "Combo 6 hộp", sub: "Tiết kiệm 18k" },
-      set24: { price: 216000, units: 24, label: "Nguyên set 24 hộp", sub: "Bóc thả ga" },
-    },
-    collection: "Bộ sưu tập Zootopia",
-    category: "zootopia",
-    image: "/images/product-zootopia-display.jpg",
-    images: [
-      "/images/product-zootopia-display.jpg",
-    ],
-    stock: 0,
-    totalStock: 50,
-    badges: ["new"],
-    description: "Hộp mù Zootopia với các nhân vật quen thuộc: thỏ Judy, cáo Nick, lười Flash... Mô hình nhỏ gọn, chi tiết sắc nét.",
-    models: 8,
-    secretModels: 1,
-    size: "6-8.5cm",
-    material: "PVC",
-    brand: "Bóc Là Mê",
-    reviews: { avg: 5.0, count: 0, stars: [0, 0, 0, 0, 0] },
-  },
-  {
     id: 3,
     code: "SP03",
     slug: "blindbox-hop-mu-bi-an-nhan-vat-brainrot",
@@ -153,7 +121,6 @@ export const categories = [
   { id: "brainrot", name: "Meme Brainrot (9k)", badge: "9k/hộp", color: "cat-purple" },
   { id: "capybara", name: "Capybara Chill (15k)", badge: "15k/hộp", color: "cat-yellow" },
   { id: "thantai", name: "Thần Tài May Mắn (20k)", badge: "20k/hộp", color: "cat-pink" },
-  { id: "zootopia", name: "Zootopia Đáng Yêu", badge: "Bộ sưu tập", color: "cat-mint" },
 ];
 
 // Feedback / Unbox reviews cleared for shop to add later

@@ -11,7 +11,6 @@ const SPECIMEN_TONE = {
   capybara: 'specimen-tone-sand',
   brainrot: 'specimen-tone-sage',
   thantai: 'specimen-tone-rose',
-  zootopia: 'specimen-tone-frost',
 };
 
 export default function ProductCard({ product }) {
@@ -41,7 +40,7 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <article className="product-card" data-reveal>
+    <article className="product-card">
       {product.badges && product.badges.length > 0 && (
         <div className="product-badge">
           {product.badges.map(badge => (

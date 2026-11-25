@@ -1112,14 +1112,8 @@ body.mobile-menu-active .floating-chat-popup {
 /* Specimen Selector Tabs */
 .specimen-tabs {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-}
-
-@media (min-width: 520px) {
-  .specimen-tabs {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 
 .specimen-tab {
@@ -1363,16 +1357,16 @@ body.mobile-menu-active .floating-chat-popup {
   gap: 24px;
 }
 
-@media (min-width: 520px) {
+@media (min-width: 560px) {
   .product-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 24px;
   }
 }
 
-@media (min-width: 1040px) {
+@media (min-width: 960px) {
   .product-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 24px;
   }
 }
@@ -3122,7 +3116,7 @@ body.mobile-menu-active .floating-chat-popup {
     transition-delay: var(--delay, 0ms);
   }
 
-  .js [data-reveal].is-in {
+  .js [data-reveal][data-revealed="1"] {
     opacity: 1;
     transform: none;
   }

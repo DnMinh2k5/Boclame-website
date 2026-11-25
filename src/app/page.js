@@ -10,7 +10,6 @@ const SPECIMEN_TONES = {
   capybara: 'specimen-tone-sand',
   brainrot: 'specimen-tone-sage',
   thantai: 'specimen-tone-rose',
-  zootopia: 'specimen-tone-frost',
 };
 
 const PROCESS_TILES = [
@@ -78,8 +77,13 @@ export default function Home() {
   useEffect(() => {
     const els = Array.from(document.querySelectorAll('[data-reveal]'));
     if (!els.length) return;
+
+    const reveal = (el) => {
+      el.setAttribute('data-revealed', '1');
+    };
+
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      els.forEach((el) => el.classList.add('is-in'));
+      els.forEach(reveal);
       return;
     }
 
@@ -87,17 +91,26 @@ export default function Home() {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add('is-in');
+            reveal(entry.target);
             observer.unobserve(entry.target);
           }
         });
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.05 }
     );
 
-    els.forEach((el) => observer.observe(el));
+    els.forEach((el) => {
+      if (el.getAttribute('data-revealed') === '1') return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96) {
+        reveal(el);
+      } else {
+        observer.observe(el);
+      }
+    });
+
     return () => observer.disconnect();
-  }, [selectedCategory]);
+  }, []);
 
   return (
     <div className="home-page">
@@ -353,15 +366,13 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="faq-list">
+            <div className="faq-list" data-reveal>
               {HOME_FAQS.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div
                     key={idx}
                     className={`accordion ${isOpen ? 'open' : ''}`}
-                    data-reveal
-                    style={{ '--delay': `${idx * 60}ms` }}
                   >
                     <button
                       type="button"
