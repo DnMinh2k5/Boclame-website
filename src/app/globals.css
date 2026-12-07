@@ -1854,37 +1854,6 @@ body.mobile-menu-active .floating-chat-popup {
   text-underline-offset: 3px;
 }
 
-/* Bộ Công Thương Logo centered at footer bottom */
-.footer-bocongthuong {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 28px 0 24px;
-  text-align: center;
-}
-
-.footer-bct-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #FFFFFF;
-  padding: 8px 16px;
-  border-radius: var(--radius-sm);
-  transition: transform var(--t-hover) var(--ease-out);
-}
-
-.footer-bct-badge:hover {
-  transform: translateY(-2px);
-}
-
-.footer-bct-caption {
-  font-family: var(--font-body);
-  font-size: var(--t-small);
-  color: #C7B9D6;
-  margin-top: 10px;
-}
-
 .footer-bottom {
   padding: 18px 20px;
   display: flex;

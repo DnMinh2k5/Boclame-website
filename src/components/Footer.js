@@ -72,29 +72,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Logo Bộ Công Thương căn chính giữa ở cuối trang */}
-        <div className="footer-bocongthuong">
-          <a
-            href="http://online.gov.vn"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Đã thông báo Bộ Công Thương - Website thương mại điện tử Bóc Là Mê"
-            className="footer-bct-badge"
-          >
-            <Image
-              src="/images/bo-cong-thuong.jpg"
-              alt="Đã thông báo Bộ Công Thương"
-              width={160}
-              height={58}
-              style={{ objectFit: 'contain', height: '44px', width: 'auto' }}
-            />
-          </a>
-          <span className="footer-bct-caption">
-            Website thương mại điện tử đã thông báo với Bộ Công Thương
-          </span>
-        </div>
-
-        <div className="footer-bottom">
+        <div className="footer-bottom" style={{ marginTop: '32px' }}>
           <span className="footer-copyright">
             © 2026 BÓC LÀ MÊ – Tiệm Hộp Mù Blindbox Mini Hà Nội.
           </span>
